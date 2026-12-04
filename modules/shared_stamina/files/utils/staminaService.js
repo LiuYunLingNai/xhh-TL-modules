@@ -278,6 +278,15 @@ export async function callApi(e, type, game, uid, server, headers, silent = fals
     return { retcode: -1 };
   }
 
+  if (type === 'sign_info') {
+    const { retryBoundCookie } = await import('./ckAutoRefresh.js');
+    res = await retryBoundCookie(res, {
+      e, qq: e.originalUserId || e.user_id, uid, game, cookie: fetchHeaders.Cookie || '',
+      retry: ck => fetch(apiItem.url, { method: apiItem.method, headers: { ...fetchHeaders, Cookie: ck }, signal: AbortSignal.timeout(12000) }).then(r => r.json()),
+      onSuccess: ck => { fetchHeaders.Cookie = ck; if (headers) headers.Cookie = ck; },
+    });
+  }
+
   // 撞风控码：这里也是裸 fetch，captchaNotice 那条全局兜底够不着，自己过码 + 梯度重试。
   // GameRoles 是 App 端接口（client_type=2）、sign_info 是网页端（5），过码要跟同一套身份走。
   const ck = fetchHeaders.Cookie || '';
@@ -310,7 +319,7 @@ export async function callApi(e, type, game, uid, server, headers, silent = fals
       case -1: case -100: case 1001: case 10001: case 10103:
         msg = `${uid ? 'UID:' + uid : ''}米游社查询失败，无法查询`;
         if (/(登录|login)/i.test(res.message)) {
-          msg = `${uid ? 'UID:' + uid : ''}Cookie 失效，请【#刷新ck】，仍不行则【#扫码登录】`;
+          msg = `${uid ? 'UID:' + uid : ''}登录暂时无法恢复，请稍后重试；持续失败请【#扫码登录】`;
         }
         break;
       case -110:
@@ -674,6 +683,7 @@ export class StaminaService extends plugin {
     const isWidget = cfg.tl_card_style === 'widget';
     // 缩放基准由各叶子方法自带（立绘卡 1.0 / 小组件卡 1.4），此处不再层层透传
     const qq = targetQq || e.originalUserId || e.user_id;
+    opts = { ...opts, ownerQq: qq };
 
     // 收集每个游戏的数据列表
     const dataMap = {};
@@ -1245,6 +1255,7 @@ export class StaminaService extends plugin {
   // （见 resinPush.pushOne）。用户主动查询不传，照常带全明细。
   async note(e, game = 'gs', san = true, targetQq = null, forceUid = null, opts = {}) {
     const qq = targetQq || e.originalUserId || e.user_id;
+    opts = { ...opts, ownerQq: qq };
     const isOther = String(qq) !== String(e.originalUserId || e.user_id);
     const subject = isOther ? '被查询用户' : '你';
     const gameLabel = GAME_LABEL[game] || '当前游戏';
@@ -1317,9 +1328,10 @@ export class StaminaService extends plugin {
     // mysUsers[].ck，不做 gating）。gs/sr 走 cookie 版 dailyNote 即可查体力。
     if (!sk && game !== 'zzz') {
       try {
-        const auth = await resolveAuth(e, { needCookie: true, game });
+        const authEvent = Object.assign(Object.create(e), { user_id: qq, originalUserId: qq, uid, at: null, message: [] });
+        const auth = await resolveAuth(authEvent, { needCookie: true, game });
         if (auth?.ck) {
-          const res0 = await this.noteViaCookie(e, game, auth.ck, uid);
+          const res0 = await this.noteViaCookie(e, game, auth.ck, uid, qq, ck => { auth.ck = ck; });
           if (res0 && res0.retcode === 0) {
             sk = auth.ck; // 供下方 getGameDate 复用（cookie 版 GameRoles 可用）
             return await this.finishNote(e, game, res0, uid, getHeaders(e, sk, false), opts);
@@ -1346,7 +1358,7 @@ export class StaminaService extends plugin {
     let res;
     if (!hasStoken && canCookieFallback) {
       // 纯 cookie：直接走 dailyNote，不浪费一次注定失败的 widget 请求
-      res = await this.noteViaCookie(e, game, sk, uid);
+      res = await this.noteViaCookie(e, game, sk, uid, qq, ck => { sk = ck; headers.Cookie = ck; });
     } else {
       let url =
         game == 'gs' ? this.gsUrl : game == 'sr' ? this.srUrl : this.zzzUrl;
@@ -1362,8 +1374,8 @@ export class StaminaService extends plugin {
       // stoken 过期但同串仍带 cookie（gs/sr）→ 兜底 dailyNote；
       // 风控码（1034/10035/10041）也一并交给它：widget 是裸 fetch、不经过 MysInfo，
       // captchaNotice 那条全局兜底够不着，而 noteViaCookie 里有 fp + 自动过码 + 梯度重试。
-      if ([-10001, 10001, -100, 1034, 10035, 10041].includes(res?.retcode) && canCookieFallback) {
-        const fb = await this.noteViaCookie(e, game, sk, uid);
+      if ([-10001, 10001, -100, 1034, 10035, 10041].includes(Number(res?.retcode)) && game !== 'zzz') {
+        const fb = await this.noteViaCookie(e, game, sk, uid, qq, ck => { sk = ck; headers.Cookie = ck; });
         if (fb) res = fb;
       }
       // zzz 没有 cookie 版 dailyNote 可换路，撞码只能自己接过码再重打 widget
@@ -1373,14 +1385,14 @@ export class StaminaService extends plugin {
       }
     }
 
-    if ([-10001, 10001, -100].includes(res?.retcode)) {
+    if ([-10001, 10001, -100].includes(Number(res?.retcode)) || res?._xhhCkRefresh || ([-1, 1001, 10103].includes(Number(res?.retcode)) && /(登录|login)/i.test(res?.message || ''))) {
       if (!san) {
         // zzz 的 widget 只认 stoken，纯 cookie 账号固定 -100「请先登录后参与活动」。
         // 这不是 CK 过期，提示「刷新ck」会把人带偏，直接让他扫码拿 stoken。
         await e.reply(
           game === 'zzz'
             ? `${isOther ? '被查询用户的' : ''}绝区零体力需要扫码登录凭据，${loginTip}。`
-            : `${isOther ? '被查询用户的' : '你的'}米游社登录验证已过期，${isOther ? '请对方发送' : '请发送'}【#刷新ck】，仍不行则【#扫码登录】。`,
+            : `${isOther ? '被查询用户的' : '你的'}米游社登录${res?._xhhCkRefresh === 'expired' ? '授权已过期' : '暂时无法自动恢复，请稍后重试；持续失败'}，${isOther ? '请对方发送' : '请发送'}【#扫码登录】。`,
           quoteEnabled(),
         );
       }
@@ -1566,6 +1578,16 @@ export class StaminaService extends plugin {
                   signal: AbortSignal.timeout(12000),
                 }).then((r) => r.json()).catch(() => false);
                 let noteRes = noteFp ? await fetchNote() : false;
+                if (noteRes) {
+                  const { retryBoundCookie } = await import('./ckAutoRefresh.js');
+                  noteRes = await retryBoundCookie(noteRes, {
+                    e, qq: opts.ownerQq || e.originalUserId || e.user_id, uid, game: 'gs', cookie: ck,
+                    retry: next => fetch(noteUrl, {
+                      method: 'GET', headers: getHeaders(e, next, true, null, noteFp, noteDevice), signal: AbortSignal.timeout(12000),
+                    }).then(r => r.json()),
+                    onSuccess: next => { ck = next; redisSetEx(`xhh:transformer_ck:${stuid}`, ck, 3600).catch(() => {}); },
+                  });
+                }
                 // 撞风控码且配了过码服务：自动过码后按梯度重试（过码到放行有延迟，立刻重打仍 1034）
                 if (noteRes && [1034, 10035, 10041].includes(Number(noteRes.retcode)) && config().auto_verify_addr) {
                   logger.info?.(`[xhh-TL][transformer] dailyNote 撞码 retcode=${noteRes.retcode}，自动过码后重试`);
@@ -1720,9 +1742,9 @@ export class StaminaService extends plugin {
    * zzz 的 note 结构差异大且官方另有 widget 专用接口，这里不兜底（上层已排除）。
    * @returns {object|false} 形如 widget 的响应；失败返回 false
    */
-  async noteViaCookie(e, game, cookie, uid) {
+  async noteViaCookie(e, game, cookie, uid, qq = e.originalUserId || e.user_id, onSuccess) {
     try {
-      const api = new LiteMysApi(uid, cookie, { game, log: false });
+      const api = new LiteMysApi(uid, cookie, { game, log: false, auth: { e, qq, onSuccess } });
       // dailyNote 必须带 x-rpc-device_fp，否则米游社回 5003。
       //
       // ⚠️ 这里原本显式传 headers: { 'x-rpc-device_fp': '38d7f0aac0ab7' } 钉一个「兜底值」，

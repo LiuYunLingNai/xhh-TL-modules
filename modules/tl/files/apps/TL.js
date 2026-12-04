@@ -203,7 +203,7 @@ export class TL extends StaminaService {
       if (hasAllData) {
         const subject = targetQq && String(targetQq) !== String(e.user_id) ? '被查询用户的' : '你的';
         const action = targetQq && String(targetQq) !== String(e.user_id) ? '请对方发送' : '请发送';
-        await e.reply(`${subject}米游社登录验证已过期，${action}【#刷新ck】，仍不行则【#扫码登录】。`, quoteEnabled());
+        await e.reply(`${subject}米游社登录暂时无法恢复，请稍后重试；持续失败${action}【#扫码登录】。`, quoteEnabled());
       }
       return true;
     }

@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = name => fs.readFileSync(path.join(root, 'modules/shared_account/files/utils', name), 'utf8')
 const auth = read('auth.js').replace(/^import .*$/gm, '').replace(/export default \{[\s\S]*?\n\}/g, '').replace(/export (async )?function/g, '$1function')
-const hook = read('ckAutoRefresh.js').split('// genshin 可独立存在')[0].replace(/^import .*$/gm, '').replace(/export (async )?function/g, '$1function').replace("await import('node:sqlite')", '({ DatabaseSync: globalThis.DatabaseSync })')
+const hook = read('ckAutoRefresh.js').split('// genshin 可独立存在')[0].replace(/^import .*$/gm, '').replace(/export (async )?function/g, '$1function').replaceAll("await import('node:sqlite')", '({ DatabaseSync: globalThis.DatabaseSync })')
 let DatabaseSync
 try { ({ DatabaseSync } = await import('node:sqlite')) } catch (_) {}
 const uid = '100000001', qq = 'owner', account = '101', secret = 'v2_unit_root_secret'
@@ -225,4 +225,11 @@ test('响应凭据跟踪只做内部记录，保留返回值和参数且幂等',
   class Api { async getData(value) { return value } }
   assert.equal(h.api.installMysApiCookieTracking(Api), true); assert.equal(h.api.installMysApiCookieTracking(Api), false)
   const api = new Api(); const value = { retcode: 0 }; assert.equal(await api.getData(value), value); assert.deepEqual(Object.keys(value), ['retcode']); assert.equal(await api.getData(null), null); assert.equal(await api.getData(0), 0)
+})
+
+for (const state of ['expired','unavailable']) test('Lite已尝试自动恢复时genshin不重复换票或删除 '+state,async t=>{
+  let refreshes=0
+  const h=infoHarness(t,{refreshCk:async()=>{refreshes++;return {ck:newCk}}})
+  assert.equal(await h.instance.checkCode({...dead,_xhhCkRefresh:state},'dailyNote',h.requestApi),false)
+  assert.equal(refreshes,0);assert.equal(h.counts().originalCalls,0);assert.equal(h.clears.length,0);assert.equal(h.replies.length,1)
 })

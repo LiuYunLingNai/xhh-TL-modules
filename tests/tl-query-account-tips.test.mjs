@@ -28,7 +28,7 @@ async function runApp({all=false,target=true,value='没有'}={}){
 test('@星铁单游戏不重复归属层已发送的提示',async()=>{const r=await runApp();assert.equal(r.replies.length,0);assert.equal(r.notes[0].game,'sr');assert.equal(r.notes[0].silent,false);assert.equal(r.notes[0].qq,'target');});
 test('@三游戏全缺登录只发一条明确提示',async()=>{const r=await runApp({all:true});assert.equal(r.notes.length,3);assert.ok(r.notes.every(n=>n.silent&&n.qq==='target'));assert.equal(r.replies.length,1);assert.ok(r.replies[0].includes('请对方发送'));});
 test('本人总览缺登录不让对方扫码',async()=>{const r=await runApp({all:true,target:false});assert.equal(r.replies.length,1);assert.ok(!r.replies[0].includes('请对方'));});
-test('@总览全过期只发一条目标刷新提示',async()=>{const r=await runApp({all:true,value:'过期'});assert.equal(r.replies.length,1);assert.ok(r.replies[0].includes('被查询用户'));assert.ok(r.replies[0].includes('请对方发送【#刷新ck】'));});
+test('@总览自动恢复失败只发一条目标登录提示',async()=>{const r=await runApp({all:true,value:'过期'});assert.equal(r.replies.length,1);assert.ok(r.replies[0].includes('被查询用户'));assert.ok(r.replies[0].includes('请对方发送【#扫码登录】'));});
 test('回复等待完成后方法才返回，避免提前标记完结',async()=>{const src=service.slice(service.indexOf("  async note(e, game = 'gs'"),service.indexOf('\n  /**',service.indexOf("  async note(e, game = 'gs'")));assert.ok(src.includes('await e.reply('));assert.ok(src.includes("if (!owned) {"));assert.ok(src.includes("return '没有';"));});
 import zlib from "node:zlib";
 import crypto from "node:crypto";

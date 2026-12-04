@@ -670,7 +670,7 @@ export class gsAllAbyss extends plugin {
     if (!mys || !await mys.checkCk()) {
       return e.reply(
         mys
-          ? `UID: ${mys.uid} Cookie 失效，请【#刷新ck】，仍不行则【#扫码登录】`
+          ? `UID: ${mys.uid} 登录暂时无法自动恢复，请稍后重试；持续失败请【#扫码登录】`
           : '请先【#扫码登录】后再使用 #全部深渊',
       )
     }

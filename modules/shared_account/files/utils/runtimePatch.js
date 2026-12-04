@@ -267,7 +267,7 @@ export async function ensureRuntime(e, opts = {}) {
       }
       if (!auth.ck) {
         if (e.noTips !== true) {
-          e.reply?.(`UID:${auth.uid} 未找到可用 Cookie，请【#刷新ck】，仍不行则【#扫码登录】`)
+          e.reply?.(`UID:${auth.uid} 未找到可用 Cookie，请【#扫码登录】`)
         }
         // cookie 模式必须有 ck
         if (needCookie) return false
@@ -308,11 +308,11 @@ export async function ensureRuntime(e, opts = {}) {
       const mys = await this.getMysInfo(targetType)
       if (!mys?.uid || !mys?.ckInfo?.ck) return false
       const game = isSr || e.isSr || option.game === 'sr' ? 'sr' : detectGame(e, option.game)
-      return new LiteMysApi(mys.uid, mys.ckInfo.ck, { ...option, game })
+      return new LiteMysApi(mys.uid, mys.ckInfo.ck, { ...option, game, auth: { e, qq: mys.ckInfo.qq || mys.userId || resolveTargetQq(e) } })
     }
     runtime.createMysApi = function createMysApiLite(uid, ck, option = {}, isSr = false) {
       const game = isSr || option.game === 'sr' ? 'sr' : option.game || detectGame(e)
-      return new LiteMysApi(uid, ck, { ...option, game })
+      return new LiteMysApi(uid, ck, { ...option, game, auth: { e, qq: resolveTargetQq(e) } })
     }
   }
 

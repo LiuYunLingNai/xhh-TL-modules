@@ -8,9 +8,10 @@ import path from 'path'
 import YAML from 'yaml'
 import fetch from 'node-fetch'
 import { refreshCkDetailed as realRefreshCk, cookiePart } from './auth.js'
+import { createUser, hasRuntimeBinding } from './userBind.js'
 import { getStokenCandidateFiles } from './pluginConfig.js'
 
-const CK_DEAD_CODES = [-1, -100, 1001, 10001, 10103]
+const CK_DEAD_CODES = [-1, -100, -101, -10001, 1001, 10001, 10103]
 const PATCH_FLAG = '__xhhCkAutoRefresh'
 const MIAO_PATCH_FLAG = '__xhhMiaoCkAutoRefresh'
 const CK_CACHE_TTL = 60 * 1000
@@ -92,6 +93,90 @@ async function refreshUnavailable(context) {
   return false
 }
 
+/** 自有客户端的登录失败收口；只有明确的属主绑定才能换票，重试成功后才写回。 */
+export async function retryBoundCookie(res, { e, qq, uid, game = 'gs', cookie = '', retry, onSuccess,
+  refreshCk = realRefreshCk, loadUser = createUser } = {}) {
+  if (!isCkDead(res) || !qq || !uid || !cookie || typeof retry !== 'function') return res
+  const accountId = cookiePart(cookie, 'account_id') || cookiePart(cookie, 'ltuid') || cookiePart(cookie, 'stuid')
+  if (!accountId) return res
+  const failed = state => ({ ...res, _xhhCkRefresh: state })
+  try {
+    const user = await loadUser(String(qq), e)
+    const owner = user?.mysUsers?.[accountId]
+    // 注册 UID、公共 CK、其他 QQ 的凭据都不是本账号归属证明。
+    const ownsUid = (owner?.uids?.[game] || []).map(String).includes(String(uid)) ||
+      (user?.getUidList?.(game) || []).some(item => String(item?.uid) === String(uid) &&
+        String(item?.ltuid || item?.stuid || '') === String(accountId))
+    if (!owner || owner.type === 'hoyolab' || !ownsUid) return res
+    const ownerCk = owner.ck
+    const out = await cachedRefreshCk(refreshCk, qq, uid, { accountId, rejectedCk: cookie })
+    if (!out.ck) {
+      globalThis.logger?.debug?.(`[xhh-TL][ckAutoRefresh] 自有客户端刷新未完成 [uid:${uid}][qq:${qq}][state:${out.stokenDead ? 'expired' : 'unavailable'}]`)
+      return failed(out.stokenDead ? 'expired' : 'unavailable')
+    }
+    const retried = await retry(out.ck)
+    if (Number(retried?.retcode) !== 0) {
+      invalidateRefresh(qq, uid, accountId, out.ck)
+      return isCkDead(retried) || !retried ? failed('unavailable') : retried
+    }
+    // 等待网络期间可能发生解绑/重新登录。重新取当前属主，不能复活已删绑定。
+    const current = (await loadUser(String(qq), e))?.mysUsers?.[accountId]
+    if (current && current.type !== 'hoyolab' && current.ck === ownerCk) {
+      if (typeof current.save === 'function') await writeBackCk(current, out.ck)
+      else if (!hasRuntimeBinding(e)) {
+        try { await persistStandaloneCk(qq, uid, accountId, current.ck, out.ck) }
+        catch (err) { globalThis.logger?.debug?.(`[xhh-TL][ckAutoRefresh] 兼容宿主写回失败：${err?.name || 'Error'}`) }
+      }
+      current.ck = out.ck
+      if (owner !== current) owner.ck = out.ck
+      // 本次事件已缓存的 MysInfo 同步新票据，避免明细查询继续使用旧 CK。
+      for (const info of Object.values(e?.runtime?._mysInfo || {})) {
+        if (String(info?.ckInfo?.ltuid || cookiePart(info?.ckInfo?.ck || '', 'account_id') || cookiePart(info?.ckInfo?.ck || '', 'ltuid')) !== String(accountId)) continue
+        syncCookie(info, out.ck)
+      }
+    }
+    await onSuccess?.(out.ck)
+    globalThis.logger?.mark?.(`[xhh-TL][ckAutoRefresh] 自有客户端自动刷新并重试成功 [uid:${uid}][qq:${qq}]`)
+    return retried
+  } catch (err) {
+    invalidateRefresh(qq, uid, accountId)
+    globalThis.logger?.debug?.(`[xhh-TL][ckAutoRefresh] 自有客户端自动刷新异常：${err?.name || 'Error'}`)
+    return failed('unavailable')
+  }
+}
+
+/** 无原生 save 的兼容宿主：只更新仍存在且旧票据相同的绑定，不新增账号。 */
+async function persistStandaloneCk(qq, uid, accountId, oldCk, ck) {
+  const file = path.join(process.cwd(), 'data/db/data.db')
+  if (fs.existsSync(file)) {
+    let db
+    try {
+      const { DatabaseSync } = await import('node:sqlite')
+      db = new DatabaseSync(file, { timeout: 5000 })
+      const user = db.prepare('SELECT ltuids FROM Users WHERE id = ?').get(String(qq))
+      if (String(user?.ltuids || '').split(',').includes(String(accountId))) {
+        db.prepare('UPDATE MysUsers SET ck = ? WHERE ltuid = ? AND ck = ?').run(ck, String(accountId), oldCk)
+      }
+    } finally { db?.close() }
+    return
+  }
+  for (const file of getStokenCandidateFiles(String(qq))) {
+    if (!fs.existsSync(file)) continue
+    const data = YAML.parse(fs.readFileSync(file, 'utf8')) || {}
+    let changed = false
+    for (const entry of Object.values(data)) {
+      if (!entry || typeof entry !== 'object') continue
+      const raw = entry.ck || entry.cookie || entry.ck_stoken || ''
+      const sid = String(entry.stuid || entry.ltuid || cookiePart(raw, 'account_id') || cookiePart(raw, 'ltuid') || cookiePart(raw, 'stuid'))
+      if (sid !== String(accountId) || (raw && raw !== oldCk)) continue
+      entry.ck = ck
+      if (entry.cookie) entry.cookie = ck
+      changed = true
+    }
+    if (changed) fs.writeFileSync(file, YAML.stringify(data))
+  }
+}
+
 /** 确认根凭据失效后，只清理本 QQ 对应账号的凭据，不随便选第一个账号。 */
 export function clearDeadStoken(qq, uid, { accountId = '' } = {}) {
   for (const file of getStokenCandidateFiles(String(qq))) {
@@ -154,6 +239,14 @@ export function installCkAutoRefresh(MysInfo, { refreshCk, clearStoken = clearDe
   const doRefresh = refreshCk || realRefreshCk
   const original = MysInfo.prototype.checkCode
   MysInfo.prototype.checkCode = async function (res, type, mysApi = {}, data = {}, isTask = false) {
+    // Lite 已完成本次换票尝试，外层 MysInfo 不再重复换票或误删绑定。
+    if (res?._xhhCkRefresh) {
+      if (res._xhhCkRefresh === 'expired') {
+        await this.e?.reply?.(`UID:${this.ckInfo?.uid || this.uid}，授权已过期，请发送 #扫码登录 重新绑定`)
+        return false
+      }
+      return refreshUnavailable(this)
+    }
     if (isTask || !isCkDead(res) || !this.ckInfo?.uid || typeof mysApi?.getData !== 'function' || this.ckUser?.type === 'hoyolab') {
       return original.call(this, res, type, mysApi, data, isTask)
     }

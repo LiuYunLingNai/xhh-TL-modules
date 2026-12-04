@@ -221,5 +221,5 @@ test('旧凭据转换也失败时保留可操作中文，不显示内部字段',
 })
 test('角色或区服校验失败时说明该确认账号，而非笼统稍后重试', async t => {
   const h = harness(t, { fetch: async () => response({ retcode: -1002 }) })
-  await assert.rejects(h.api.badgeLogin('cookie_token=unit', uid, 'prod_gf_cn'), e => e.code === 'XHH_GACHA_AUTH' && e.message.includes(uid) && e.message.includes('#刷新ck'))
+  await assert.rejects(h.api.badgeLogin('cookie_token=unit', uid, 'prod_gf_cn'), e => e.code === 'XHH_GACHA_AUTH' && e.message.includes(uid) && e.message.includes('#扫码登录'))
 })

@@ -235,7 +235,7 @@ async function badgeLogin(mysCookie, uid, region) {
     // -1002 米游社原话是「角色不存在或等级不符」，实测它同时对应「UID 不在本账号下」
     // 和「region 传错」两种，跟等级无关；抛原文会让人以为是等级不够
     if (json?.retcode === -1002) {
-      throw gachaAuthError(`米游社查不到 UID ${uid} 这个角色，确认扫码登录的是对应账号，或发送【#刷新ck】后再试`)
+      throw gachaAuthError(`米游社查不到 UID ${uid} 这个角色，请确认绑定 UID 正确，并用对应账号【#扫码登录】后再试`)
     }
     if (json?.retcode === -100) {
       throw gachaAuthError('抽卡登录凭证未被米游社认可，请发送【#扫码登录】后再更新抽卡记录')

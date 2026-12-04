@@ -233,7 +233,7 @@ export default class LiteMysApi {
     return { url, headers, body, query }
   }
 
-  async getData(type, data = {}, cached = false) {
+  async getData(type, data = {}, cached = false, authRetried = false) {
     // getFp 只在「尚无有效指纹」且「不在失败冷却窗口内」时取一次：
     // 旧写法失败会把 this._device_fp 置为 false，因 `!false` 为真 → 之后每个请求都重试 getFp、
     // 且 this._device_fp?.data 恒 undefined 始终不带真指纹。改为拿到有效指纹才缓存，失败则冷却 60s。
@@ -293,6 +293,18 @@ export default class LiteMysApi {
     }
     if (!res) return false
     res.api = type
+    if (!authRetried && type !== 'getFp' && isCn(this.server) && this.option.auth?.qq) {
+      const { retryBoundCookie } = await import('./ckAutoRefresh.js')
+      res = await retryBoundCookie(res, {
+        ...this.option.auth, uid: this.uid, game: this.game, cookie: headers.Cookie,
+        retry: async ck => {
+          const candidate = Object.create(this)
+          candidate.cookie = ck
+          return candidate.getData(type, { ...data, headers: { ...data.headers, Cookie: ck } }, false, true)
+        },
+        onSuccess: ck => { this.cookie = ck; this.option.auth.onSuccess?.(ck) },
+      })
+    }
 
     if (cached && res.retcode === 0) {
       try {

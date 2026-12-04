@@ -141,7 +141,7 @@ export class resinPush extends StaminaPushService {
       return `你还没有绑定${meta.label}账号，请先【#扫码登录】米游社后再开启体力推送~`
     }
     if (item === '过期') {
-      return `你的${meta.label}米游社登录已过期，请【#刷新ck】，仍不行则【#扫码登录】后再开启体力推送~`
+      return `你的${meta.label}米游社登录暂时无法恢复，请稍后重试；持续失败请【#扫码登录】后再开启体力推送~`
     }
     return `查询${meta.label}体力失败，请稍后再试~`
   }
@@ -276,7 +276,7 @@ export class resinPush extends StaminaPushService {
       e.reply(
         game === 'ww'
           ? '暂时查不到你的鸣潮体力，请重新「w登录」后再试'
-          : `暂时查不到你的${meta.label}体力，请试【#刷新ck】，仍不行则【#扫码登录】`,
+          : `暂时查不到你的${meta.label}体力，请稍后重试；持续失败请【#扫码登录】`,
         true,
       )
       return true

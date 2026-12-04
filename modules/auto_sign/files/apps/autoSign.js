@@ -272,12 +272,13 @@ export class autoSign extends plugin {
         }
         if (!/cookie_token(?:_v2)?=/.test(ck)) {
           logger?.warn?.(`[xhh-TL][自动签到] ${qq}/${game} uid=${uid} ltuid=${ltuid} 缺少签到凭证`)
-          results.push({ uid, code: 'expired', msg: `${GAME_LABEL[game]} 无有效登录，请【#刷新ck】，仍不行则【#扫码登录】`, game })
+          results.push({ uid, code: 'expired', msg: `${GAME_LABEL[game]} 缺少完整登录凭据，请【#扫码登录】`, game })
           continue
         }
         // 签到撞码时只会走全自动过码服务，定时任务（e 为空）同样有效
         const opts = {
           autoVerifyAddr: config().auto_verify_addr || '',
+          e: event, qq,
         }
         const r = await signOne(uid, ck, game, opts)
         logger?.debug?.(`[xhh-TL][自动签到] ${qq}/${game} uid=${uid} ltuid=${ltuid} 结果=${r.code}`)

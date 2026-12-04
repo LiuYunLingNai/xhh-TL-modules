@@ -125,21 +125,31 @@ export async function signOne(uid, cookie, game = 'gs', opts = {}) {
   const infoUrl = `${SIGN_HOST}event/luna/info?act_id=${actId}&region=${server}&uid=${uid}&lang=zh-cn`
   const signUrl = `${SIGN_HOST}event/luna/sign`
 
+  // 只对明确的登录拒绝换票，签到接口超时/断网不重放；一次签到至多换票一次。
+  let refreshAttempted = false
+  const recover = async (res, retry) => {
+    if (refreshAttempted || ![-1, -100, -101, -10001, 1001, 10001, 10103].includes(Number(res?.retcode)) || !/(登录|login)/i.test(res?.message || '')) return res
+    refreshAttempted = true
+    const { retryBoundCookie } = await import('./ckAutoRefresh.js')
+    return retryBoundCookie(res, { e: opts.e, qq: opts.qq, uid, game, cookie, retry,
+      onSuccess: ck => { cookie = ck } })
+  }
+  const readInfo = ck => fetch(infoUrl, {
+    method: 'GET', headers: buildSignHeaders(ck, device, deviceFp, game), signal: AbortSignal.timeout(12000),
+  }).then(r => r.json())
+
   // 1) 先查状态：已签 / 首绑 / 失效 提前返回，减少无谓 sign 请求
   try {
-    const infoRes = await fetch(infoUrl, {
-      method: 'GET',
-      headers: buildSignHeaders(cookie, device, deviceFp, game),
-      signal: AbortSignal.timeout(12000),
-    }).then((r) => r.json())
+    let infoRes = await readInfo(cookie)
+    infoRes = await recover(infoRes, readInfo)
 
     log.debug(`[xhh-TL][sign] game=${game} uid=${uid} region=${server} phase=info retcode=${infoRes?.retcode}`)
     if (Number(infoRes?.retcode) === -10002) {
       log.mark(`[xhh-TL][sign] game=${game} uid=${uid} region=${server} phase=info retcode=-10002`)
-      return { code: 'no_role', msg: `${label} 签到失败，请【#刷新ck】后重试`, game, uid }
+      return { code: 'no_role', msg: `${label} 未查询到签到角色，请稍后重试并核对绑定 UID`, game, uid }
     }
     if ([-100, -101, 10001, -10001].includes(Number(infoRes?.retcode))) {
-      return { code: 'expired', msg: `${label} 登录已失效，请【#刷新ck】，仍不行则【#扫码登录】`, game, uid }
+      return { code: 'expired', msg: `${label} 登录暂时无法恢复，请稍后重试；持续失败请【#扫码登录】`, game, uid }
     }
     if (infoRes?.data?.first_bind) {
       return { code: 'first_bind', msg: `${label} 需先在米游社 App 手动签到一次`, game, uid }
@@ -154,11 +164,11 @@ export async function signOne(uid, cookie, game = 'gs', opts = {}) {
 
   // 发一次签到 POST，归一成 { rc, res }
   let challenge = ''
-  const doSign = async () => {
+  const doSign = async (requestCookie = cookie) => {
     const body = JSON.stringify({ act_id: actId, region: server, uid: String(uid), lang: 'zh-cn' })
     const res = await fetch(signUrl, {
       method: 'POST',
-      headers: { ...buildSignHeaders(cookie, device, deviceFp, game), ...(challenge ? { 'x-rpc-challenge': challenge } : {}) },
+      headers: { ...buildSignHeaders(requestCookie, device, deviceFp, game), ...(challenge ? { 'x-rpc-challenge': challenge } : {}) },
       body,
       signal: AbortSignal.timeout(12000),
     }).then((r) => r.json())
@@ -169,6 +179,8 @@ export async function signOne(uid, cookie, game = 'gs', opts = {}) {
   // 2) 执行签到：过码后携带验证凭据限次重试。
   try {
     let { rc, res: signRes } = await doSign()
+    signRes = await recover(signRes, async ck => (await doSign(ck)).res)
+    rc = Number(signRes?.retcode)
 
     // 撞码：配了全自动过码服务就直接过；没配就只提示稍后再试
     const auto = autoVerifyAddr || config().auto_verify_addr || ''
@@ -202,12 +214,12 @@ export async function signOne(uid, cookie, game = 'gs', opts = {}) {
       }
     }
     if ([-100, -101, 10001, -10001].includes(rc)) {
-      return { code: 'expired', msg: `${label} 登录已失效，请【#刷新ck】，仍不行则【#扫码登录】`, game, uid }
+      return { code: 'expired', msg: `${label} 登录暂时无法恢复，请稍后重试；持续失败请【#扫码登录】`, game, uid }
     }
     // -10002 是本次接口未查到角色，不等于用户未绑定；上层保留失败结果。
     if (rc === -10002) {
       log.mark(`[xhh-TL][sign] game=${game} uid=${uid} region=${server} phase=sign retcode=-10002`)
-      return { code: 'no_role', msg: `${label} 签到失败，请【#刷新ck】后重试`, game, uid }
+      return { code: 'no_role', msg: `${label} 未查询到签到角色，请稍后重试并核对绑定 UID`, game, uid }
     }
     if (rc === 0) {
       return { code: 'ok', msg: `${label} 签到成功`, game, uid }
