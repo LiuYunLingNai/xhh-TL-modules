@@ -17,6 +17,8 @@ export const MESSAGES = {
   '-1035': '请稍后再试', '-100': '请发送 #扫码登录 后再试',
 }
 export const COMMAND_REG = '^\\s*([#*%])(?:(原神|星铁|绝区零))?(使用兑换码|兑换码使用|自动兑换码)([\\s\\S]*)$'
+// 中文活动码与字母数字码共用校验；Unicode 模式按码点计算长度。
+const CODE_REG = /^[A-Z0-9\p{Script=Han}]{2,64}$/u
 export function parseCommand(msg) {
   const m = String(msg || '').match(new RegExp(COMMAND_REG))
   if (!m) return null
@@ -26,8 +28,8 @@ export function parseCommand(msg) {
     const action = !arg || arg === '开启' ? 'on' : arg === '关闭' ? 'off' : arg === '状态' ? 'status' : 'usage'
     return { game, action }
   }
-  const codes = arg ? [...new Set(arg.toUpperCase().split(/[\s,，;；]+/))] : null
-  if (codes && (codes.length > 20 || codes.some(c => !/^[A-Z0-9]{2,64}$/.test(c)))) return { game, action: 'usage' }
+  const codes = arg ? [...new Set(arg.toUpperCase().split(/[\s,，;；、]+/).filter(Boolean))] : null
+  if (codes && (!codes.length || codes.length > 20 || codes.some(c => !CODE_REG.test(c)))) return { game, action: 'usage' }
   return { game, action: 'redeem', codes }
 }
 // Node >=16，node-fetch v2/v3 通用；不依赖 v2 timeout / 新版 AbortSignal.timeout。
@@ -54,7 +56,7 @@ export function normalizeCodes(rows, now = Math.floor(Date.now() / 1000)) {
   const codes = new Map()
   for (const row of rows || []) {
     const code = String(row?.code || '').trim().toUpperCase()
-    if (!/^[A-Z0-9]{2,64}$/.test(code) || PERMANENT_CODES.has(code) || !recent(row.added_at, now)) continue
+    if (!CODE_REG.test(code) || PERMANENT_CODES.has(code) || !recent(row.added_at, now)) continue
     if (!codes.has(code)) codes.set(code, { code, added_at: Number(row.added_at) })
   }
   return [...codes.values()]
