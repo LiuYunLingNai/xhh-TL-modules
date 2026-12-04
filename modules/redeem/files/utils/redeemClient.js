@@ -70,23 +70,18 @@ async function cached(key, fn) {
   cache.set(key, entry)
   return entry.promise
 }
-async function community(game) {
-  const data = await cached('community', () => requestJson('https://db.hashblen.com/codes'))
-  if (data.retcode !== 0 || !Array.isArray(data[GAMES[game].source])) throw new Error('社区码表结构异常')
-  return normalizeCodes(data[GAMES[game].source])
-}
 // 与现有查码指令同源；不依赖 genshin 的国际服 useCdk 实现。
 async function official(game) {
   const g = GAMES[game]
   const posts = check(await requestJson(`https://bbs-api.mihoyo.com/painter/api/user_instant/list?offset=0&size=20&uid=${g.official}`))
   if (!Array.isArray(posts?.list)) throw new Error('官方帖子结构异常')
   const now = Math.floor(Date.now() / 1000)
-  let act = '', created = 0
+  let act = ''
   for (const item of posts.list) {
     const post = item?.post?.post
-    if (!recent(post?.created_at, now)) continue
-    const id = String(post.structured_content || '').match(/act_id=([a-zA-Z0-9]+)/)?.[1]
-    if (id && Number(post.created_at) > created) { act = id; created = Number(post.created_at) }
+    // 与 #兑换码 一样按官方动态顺序选直播链接；预告可能早于开播七天。
+    const id = String(post?.structured_content || '').match(/https:\/\/webstatic\.mihoyo\.com\/bbs\/event\/live\/index\.html\?act_id=([a-zA-Z0-9]+)/)?.[1]
+    if (id) { act = id; break }
   }
   if (!act) {
     const nav = check(await requestJson(`https://bbs-api.miyoushe.com/apihub/api/home/new?gids=${g.gid}&parts=1%2C3%2C4`))
@@ -95,30 +90,26 @@ async function official(game) {
   }
   if (!act) return []
   const headers = { 'x-rpc-act_id': act }
-  const live = check(await requestJson('https://api-takumi.mihoyo.com/event/miyolive/index', { headers }))?.live
+  const index = await requestJson('https://api-takumi.mihoyo.com/event/miyolive/index', { headers })
+  if (index.retcode === -500007) return [] // 官方活动已结束，不能切换到其他码源。
+  const live = check(index)?.live
   if (!live) throw new Error('官方直播结构异常')
   if (Number(live.remain) > 0) return []
   const q = new URLSearchParams({ version: String(live.code_ver), time: String(now) })
   const data = check(await requestJson(`https://api-takumi-static.mihoyo.com/event/miyolive/refreshCode?${q}`, { headers }))
   if (!Array.isArray(data?.code_list)) throw new Error('官方码表结构异常')
-  return normalizeCodes(data.code_list.map(x => ({ code: x.code, added_at: Number(x.to_get_time) || created })), now)
+  // 未放出的占位码不能提前兑换；时间缺失时仍以官方实际返回的非空码为准。
+  return normalizeCodes(data.code_list
+    .filter(x => !Number(x.to_get_time) || Number(x.to_get_time) <= now)
+    .map(x => ({ code: x.code, added_at: Number(x.to_get_time) || now })), now)
 }
-/** 自动兑换只允许官方前瞻源；独立缓存，不回退社区或手动取码结果。 */
-export async function getAutoCodes(game) {
-  return cached('auto-live:' + game, () => official(game))
-}
+/** 空参手动与自动订阅使用 #兑换码 的官方国服源，不混入社区或国际服码。 */
 export async function getCodes(game) {
-  return cached(`codes:${game}`, async () => {
-    const rows = []
-    let available = 0
-    for (const [label, fn] of [['官方', official], ['社区', community]]) {
-      try { rows.push(...await fn(game)); available++ } catch (err) {
-        globalThis.logger?.warn?.(`[xhh-TL][兑换码] ${game}/${label}码源失败: ${err.message}`)
-      }
-    }
-    if (!available) throw new Error('所有码源均不可用')
-    return normalizeCodes(rows)
-  })
+  if (!GAMES[game]) throw new Error('不支持的兑换游戏')
+  return cached('official-codes:' + game, () => official(game))
+}
+export async function getAutoCodes(game) {
+  return getCodes(game)
 }
 export async function getRoles(game, ck) {
   const data = await requestJson(`https://api-takumi.mihoyo.com/binding/api/getUserGameRolesByCookie?game_biz=${GAMES[game].biz}`, { headers: { Cookie: ck } })

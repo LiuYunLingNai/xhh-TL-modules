@@ -11,6 +11,7 @@ import { GAMES, SEEN_TTL, TERMINAL, MESSAGES, COMMAND_REG, parseCommand, getCode
 
 const SUBS = 'Yunzai:ycdk:auto:subs'
 const SEEN = 'Yunzai:ycdk:auto:seen'
+const STATUS = 'Yunzai:ycdk:auto:status'
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
 const inflight = new Set()
 let polling = false
@@ -35,17 +36,22 @@ export class redeemCodes extends plugin {
       // 关闭模块后仍可取消订阅、查询状态。
       if (cmd.action === 'off') {
         await redis.hDel(SUBS, key)
+        await redis.hDel(STATUS, key)
         await reply(`已关闭${GAMES[cmd.game].name}自动兑换码`)
         return true
       }
       if (cmd.action === 'status') {
         const enabled = !!await redis.hGet(SUBS, key)
-        await reply(`${GAMES[cmd.game].name}自动兑换码：${enabled ? '已开启' : '未开启'}${!isModuleEnabled('redeem') ? '（功能已被管理员关闭）' : ''}`)
+        const rawStatus = enabled ? await redis.hGet(STATUS, key) : null
+        let last
+        try { last = rawStatus ? JSON.parse(rawStatus) : null } catch (_) {}
+        const detail = enabled ? `\n来源：${prefix}兑换码（官方国服）\n${last ? `最近检查：${new Date(last.at).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })}\n${last.message}` : '尚无检查记录，等待下次定时检查'}` : ''
+        await reply(`${GAMES[cmd.game].name}自动兑换码：${enabled ? '已开启' : '未开启'}${!isModuleEnabled('redeem') ? '（功能已被管理员关闭）' : ''}${detail}`)
         return true
       }
       if (!isModuleEnabled('redeem')) { await reply('兑换码功能已被管理员关闭'); return true }
       if (cmd.action === 'usage') {
-        await reply(`${prefix}使用兑换码：兑换近期收录的码\n${prefix}使用兑换码 兑换码：支持中文码，多个码用换行、空格、逗号或分号分隔，最多20个\n${prefix}自动兑换码开启 / ${prefix}自动兑换码关闭 / ${prefix}自动兑换码状态`)
+        await reply(`${prefix}使用兑换码：使用${prefix}兑换码查询到的官方国服码\n${prefix}使用兑换码 兑换码：支持中文码，多个码用换行、空格、逗号或分号分隔，最多20个\n${prefix}自动兑换码开启 / ${prefix}自动兑换码关闭 / ${prefix}自动兑换码状态`)
         return true
       }
       // 不用 e.at / 原事件的 e.user，避免 @他人时误选凭证。
@@ -55,15 +61,17 @@ export class redeemCodes extends plugin {
       if (!accounts.length) { await reply(`请先发送 #扫码登录 绑定${GAMES[cmd.game].name}账号`); return true }
       if (cmd.action === 'on') {
         const sub = { qq: String(e.user_id), bot: String(e.self_id || e.bot?.uin || ''), group: e.isGroup ? String(e.group_id) : '', game: cmd.game }
-        await redis.hSet(SUBS, key, JSON.stringify(sub))
-        await reply(`已开启${GAMES[cmd.game].name}自动兑换码，仅兑换官方前瞻直播码，每10分钟检查一次；结果发到${sub.group ? '本群' : '私聊'}`)
+        const raw = JSON.stringify(sub)
+        await redis.hSet(SUBS, key, raw)
+        await reply(`已开启${GAMES[cmd.game].name}自动兑换码，来源与${prefix}兑换码一致；现在检查一次，此后每10分钟检查，结果发到${sub.group ? '本群' : '私聊'}`)
+        await this.runSubscription(key, raw, { e, reply, user, accounts })
         return true
       }
       if (inflight.has(key)) { await reply('兑换进行中，请稍后再试'); return true }
       inflight.add(key)
       try {
         const codes = cmd.codes || (await getCodes(cmd.game)).map(x => x.code)
-        if (!codes.length) { await reply('暂无近期收录的兑换码'); return true }
+        if (!codes.length) { await reply(`暂无可用的官方国服兑换码，可发送 ${prefix}兑换码 查看`); return true }
         await reply(`开始兑换${GAMES[cmd.game].name}兑换码，共${codes.length}个，请稍候`)
         const results = await this.exchange({ e, game: cmd.game, user, accounts, codes })
         await this.report(reply, cmd.game, results)
@@ -78,6 +86,7 @@ export class redeemCodes extends plugin {
     const results = []
     const roleCache = new Map()
     for (const account of accounts) {
+      if (subscription && (!taskIsCurrent() || await redis.hGet(SUBS, subscription.key) !== subscription.raw)) break
       const { uid, ltuid } = account
       const lockKey = `${SEEN}:lock:${game}:${uid}`
       const token = crypto.randomBytes(16).toString('hex')
@@ -118,13 +127,13 @@ export class redeemCodes extends plugin {
         }
         for (const { code, stateKey, state } of pending) {
           if (!isModuleEnabled('redeem')) break
-          if (subscription && await redis.hGet(SUBS, subscription.key) !== subscription.raw) break
+          if (subscription && (!taskIsCurrent() || await redis.hGet(SUBS, subscription.key) !== subscription.raw)) break
           // 跨消息、跨自动/手动请求也共享冷却，不只在一批内部 sleep。
           const nextKey = `${SEEN}:next:${game}:${uid}`
           const wait = Math.min(6500, Math.max(0, Number(await redis.get(nextKey) || 0) - Date.now()))
           if (wait) await sleep(wait)
           if (await redis.get(lockKey) !== token || !isModuleEnabled('redeem')) break
-          if (subscription && await redis.hGet(SUBS, subscription.key) !== subscription.raw) break
+          if (subscription && (!taskIsCurrent() || await redis.hGet(SUBS, subscription.key) !== subscription.raw)) break
           let result
           try { result = await redeemCode(game, role, credentials.ck, code) }
           catch (err) {
@@ -148,41 +157,69 @@ export class redeemCodes extends plugin {
     // 防止多账号、多码的结果超过消息平台长度限制。
     for (let i = 0; i < lines.length; i += 12) await reply(`${GAMES[game].name}兑换结果：\n${lines.slice(i, i + 12).join('\n')}`)
   }
+  async runSubscription(key, raw, immediate = null) {
+    if (inflight.has(key)) {
+      if (immediate) await immediate.reply('兑换进行中，本次检查由正在运行的任务处理')
+      return
+    }
+    inflight.add(key)
+    let sub
+    const current = async () => taskIsCurrent() && isModuleEnabled('redeem') && await redis.hGet(SUBS, key) === raw
+    const record = async message => {
+      if (!await current()) return
+      await redis.hSet(STATUS, key, JSON.stringify({ at: Date.now(), message }))
+      logger.info(`[xhh-TL][兑换码] 自动检查 ${sub.game}：${message}`)
+    }
+    const note = async message => {
+      await record(message)
+      if (immediate && await current()) await immediate.reply(message)
+    }
+    try {
+      sub = JSON.parse(raw)
+      if (!GAMES[sub.game] || !sub.qq || !sub.bot || !await current()) return
+      const codes = (await getAutoCodes(sub.game)).map(x => x.code)
+      if (!await current()) return
+      if (!codes.length) { await note('暂无可用的官方国服兑换码，将继续定时检查'); return }
+      let e = immediate?.e, reply = immediate?.reply
+      if (!e) {
+        const root = globalThis.Bot
+        const bot = root?.[sub.bot] || (String(root?.uin || '') === sub.bot ? root : null)
+        if (!bot) { await note('订阅机器人暂不可用，恢复后继续检查'); return }
+        const target = sub.group ? bot.pickGroup?.(sub.group) : bot.pickFriend?.(sub.qq)
+        if (!target?.sendMsg) { await note('订阅会话暂不可用，恢复后继续检查'); return }
+        e = { user_id: sub.qq, self_id: sub.bot, bot, isGroup: !!sub.group, group_id: sub.group || undefined, msg: '', message: [], reply() {} }
+        try { e.runtime = new Runtime(e) } catch (_) {}
+        await e.runtime?.ready?.()
+        reply = msg => target.sendMsg(`自动兑换码 · ${sub.qq}\n${msg}`)
+      }
+      const user = immediate?.user || await createUser(sub.qq, e)
+      const accounts = immediate?.accounts || getSignAccounts(user, sub.game)
+      if (!accounts.length) { await note('未找到本人绑定账号，请扫码登录后等待下次检查'); return }
+      const results = await this.exchange({ e, game: sub.game, user, accounts, codes, subscription: { key, raw } })
+      if (!await current()) return
+      if (results.length) {
+        await this.report(reply, sub.game, results)
+        await record(`发现${codes.length}个官方码，本轮处理${results.length}项，结果已回报`)
+      } else {
+        await note(`发现${codes.length}个官方码，本轮没有待回报的结果（已处理、达到重试上限或正在兑换）`)
+      }
+    } catch (err) {
+      logger.error(`[xhh-TL][兑换码] 自动任务失败: ${err.message}`)
+      if (sub?.game && GAMES[sub.game]) {
+        try { await note('本次检查未完成，将在下次定时检查时重试') } catch (statusError) {
+          logger.error(`[xhh-TL][兑换码] 保存检查状态失败: ${statusError.message}`)
+        }
+      }
+    } finally { inflight.delete(key) }
+  }
   async runAll() {
     if (polling || !isModuleEnabled('redeem')) return
     polling = true
     try {
       const subs = await redis.hGetAll(SUBS)
       for (const [key, raw] of Object.entries(subs)) {
-        if(!taskIsCurrent())break
-        if (!isModuleEnabled('redeem')) break
-        if (inflight.has(key)) continue
-        inflight.add(key)
-        try {
-          const sub = JSON.parse(raw)
-          if (!GAMES[sub.game] || !sub.qq) continue
-          if (await redis.hGet(SUBS, key) !== raw) continue
-          const codes = (await getAutoCodes(sub.game)).map(x => x.code)
-          if (!codes.length) continue
-          const root = globalThis.Bot
-          // 优先使用订阅时的机器人，不能随便挑另一个账号发送。
-          const bot = root?.[sub.bot] || (String(root?.uin || '') === sub.bot ? root : null)
-          if (!bot) { logger.warn(`[xhh-TL][兑换码] 订阅机器人不可用: ${sub.bot}`); continue }
-          const target = sub.group ? bot.pickGroup?.(sub.group) : bot.pickFriend?.(sub.qq)
-          if (!target?.sendMsg) continue
-          const e = { user_id: sub.qq, self_id: sub.bot, bot, isGroup: !!sub.group, group_id: sub.group || undefined, msg: '', message: [], reply() {} }
-          try { e.runtime = new Runtime(e) } catch (_) {}
-          await e.runtime?.ready?.()
-          const user = await createUser(sub.qq, e)
-          const accounts = getSignAccounts(user, sub.game)
-          // 删除绑定后不复活旧账号；保留订阅，用户重新绑定后可恢复。
-          if (!accounts.length) continue
-          const results = await this.exchange({ e, game: sub.game, user, accounts, codes, subscription: { key, raw } })
-          if (taskIsCurrent() && results.length && await redis.hGet(SUBS, key) === raw) {
-            await this.report(msg => target.sendMsg(`自动兑换码 · ${sub.qq}\n${msg}`), sub.game, results)
-          }
-        } catch (err) { logger.error(`[xhh-TL][兑换码] 自动任务失败: ${err.message}`) }
-        finally { inflight.delete(key) }
+        if (!taskIsCurrent() || !isModuleEnabled('redeem')) break
+        await this.runSubscription(key, raw)
       }
     } catch (err) { logger.error(`[xhh-TL][兑换码] 读取订阅失败: ${err.message}`) }
     finally { polling = false }
