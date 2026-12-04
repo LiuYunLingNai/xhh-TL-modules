@@ -45,7 +45,7 @@ export class redeemCodes extends plugin {
       }
       if (!isModuleEnabled('redeem')) { await reply('兑换码功能已被管理员关闭'); return true }
       if (cmd.action === 'usage') {
-        await reply(`${prefix}使用兑换码：兑换近期收录的码\n${prefix}使用兑换码 兑换码：使用指定码，多个码用空格分隔，最多20个\n${prefix}自动兑换码开启 / ${prefix}自动兑换码关闭 / ${prefix}自动兑换码状态`)
+        await reply(`${prefix}使用兑换码：兑换近期收录的码\n${prefix}使用兑换码 兑换码：支持中文码，多个码用换行、空格、逗号或分号分隔，最多20个\n${prefix}自动兑换码开启 / ${prefix}自动兑换码关闭 / ${prefix}自动兑换码状态`)
         return true
       }
       // 不用 e.at / 原事件的 e.user，避免 @他人时误选凭证。
@@ -64,7 +64,7 @@ export class redeemCodes extends plugin {
       try {
         const codes = cmd.codes || (await getCodes(cmd.game)).map(x => x.code)
         if (!codes.length) { await reply('暂无近期收录的兑换码'); return true }
-        await reply(`开始兑换${GAMES[cmd.game].name}兑换码，请稍候`)
+        await reply(`开始兑换${GAMES[cmd.game].name}兑换码，共${codes.length}个，请稍候`)
         const results = await this.exchange({ e, game: cmd.game, user, accounts, codes })
         await this.report(reply, cmd.game, results)
       } finally { inflight.delete(key) }
