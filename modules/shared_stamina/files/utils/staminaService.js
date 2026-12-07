@@ -1,4 +1,5 @@
 import fs from 'fs';
+import { expeditionView, prepareExpeditionAvatars } from './expeditionData.js';
 import fetch from 'node-fetch';
 import moment from 'moment';
 import md5 from 'md5';
@@ -874,6 +875,7 @@ export class StaminaService extends plugin {
       stats,
       status,
       transformer,
+      expedition: game === 'gs' ? await prepareExpeditionAvatars(expeditionView(item)) : null,
       acts: this.buildActivities(game, item),
       pools: this.buildCardPools(game, item),
     };
@@ -1283,7 +1285,7 @@ export class StaminaService extends plugin {
 
     // 单号模式下主 UID 被 #关闭<游戏><uid> 屏蔽：顺位取第一个未屏蔽的号，
     // 全被屏蔽才算没有。forceUid（多号列表 / 体力推送）由调用方自己过滤，这里不插手。
-    if (!forceUid) {
+    if (!forceUid && !opts.expeditionOnly) {
       const hidden = await getHiddenUids(qq, game);
       if (hidden.has(String(uid))) {
         const alt = (await this.listBoundUids(e, game, qq)).find((u) => !hidden.has(u));
@@ -1303,12 +1305,15 @@ export class StaminaService extends plugin {
     // 体力是私有数据：注册 UID 不是账号归属证明。必须先验证当前绑定的
     // 通行证确实拥有这个游戏 UID，避免后续 stoken/resolveAuth 兜底串号。
     const binding = await getAliveMysIds(qq);
-    if (binding.hasRow || hasRuntimeBinding(e)) {
+    let expeditionOwners = null;
+    if (binding.hasRow || hasRuntimeBinding(e) || opts.expeditionOnly) {
       const ownerUser = await createUser(qq, e);
-      const owned = Object.entries(ownerUser.mysUsers || {}).some(([sid, mys]) =>
+      const owners = Object.entries(ownerUser.mysUsers || {}).filter(([sid, mys]) =>
         (!binding.hasRow || binding.ids.has(String(sid))) &&
         (mys?.uids?.[game] || []).map(String).includes(String(uid))
       );
+      if (opts.expeditionOnly) expeditionOwners = new Map(owners);
+      const owned = owners.length > 0;
       if (!owned) {
         logger.debug?.(`[xhh-TL][note] 跳过无账号归属凭据的体力查询：game=${game} qq=${qq} uid=${uid}`);
         if (!san) {
@@ -1322,6 +1327,12 @@ export class StaminaService extends plugin {
     }
 
     let sk = await getstoken(qq, uid, e);
+    const ownsExpeditionCookie = ck => {
+      if (!expeditionOwners) return true;
+      const ids = ['stuid', 'ltuid', 'account_id'].map(key => cookiePart(ck || '', key)).filter(Boolean);
+      return ids.length > 0 && expeditionOwners.has(ids[0]) && ids.every(id => id === ids[0]);
+    };
+    if (sk && !ownsExpeditionCookie(sk)) sk = false;
 
     // getstoken 拿不到凭证时（该用户无扫码 stoken，且 SQLite 兜底被「存活账号」
     // gating 滤掉），退回到与「全部深渊」完全同一条 cookie 链路（resolveAuth 直接读
@@ -1330,9 +1341,12 @@ export class StaminaService extends plugin {
       try {
         const authEvent = Object.assign(Object.create(e), { user_id: qq, originalUserId: qq, uid, at: null, message: [] });
         const auth = await resolveAuth(authEvent, { needCookie: true, game });
-        if (auth?.ck) {
+        if (auth?.ck && ownsExpeditionCookie(auth.ck)) {
           const res0 = await this.noteViaCookie(e, game, auth.ck, uid, qq, ck => { auth.ck = ck; });
           if (res0 && res0.retcode === 0) {
+            if (opts.expeditionOnly && game === 'gs') return Array.isArray(res0.data?.expeditions) &&
+              (res0.data.uid == null || String(res0.data.uid) === String(uid))
+              ? { ...res0.data, uid: String(uid), expedition_observed_at: Date.now() } : false;
             sk = auth.ck; // 供下方 getGameDate 复用（cookie 版 GameRoles 可用）
             return await this.finishNote(e, game, res0, uid, getHeaders(e, sk, false), opts);
           }
@@ -1350,6 +1364,12 @@ export class StaminaService extends plugin {
     // sk 可能是纯 cookie：无扫码 stoken 的用户走 getstoken 的 SQLite 兜底，
     // 只拿到 cookie_token/ltoken。体力 widget 接口靠 stoken 鉴权，纯 cookie 必被拒。
     // 此时改走 cookie 版 dailyNote（与「全部深渊」同源，字段同名可直接复用后续流程）。
+    // 派遣通知按订阅 UID 查 dailyNote，避免不带 UID 的 widget 跨区服串号。
+    if (game === 'gs' && opts.expeditionOnly) {
+      const result = await this.expeditionNote(e, uid, sk, qq, { fresh: true }).catch(() => false);
+      if (result?.retcode !== 0 || !Array.isArray(result.data?.expeditions)) return false;
+      return { ...result.data, uid: String(uid), expedition_observed_at: result.observedAt || Date.now() };
+    }
     const hasStoken = /stoken=/.test(sk);
     const canCookieFallback =
       /cookie_token=|ltoken=|account_id=/.test(sk) && game !== 'zzz';
@@ -1425,6 +1445,7 @@ export class StaminaService extends plugin {
     // 这里跳过；真要出图推送时再由 pushOne 补一次带明细的查询。
     let game_ =
       opts.allowDetail === false ? {} : await this.getGameDate(e, headers, uid);
+    if (game === 'gs') res.data.expedition_observed_at = Date.now();
     // 派遣，委托 是否全部完成
     if (res.data.expeditions?.length) {
       res.data.expeditions_ = res.data.expeditions.every(
@@ -1437,6 +1458,25 @@ export class StaminaService extends plugin {
       time: time == 0 ? '已满' : getTime(time),
       ...res.data,
     };
+
+    // 出图明细按当前 UID 读取实时便笺，拿到每名角色的剩余秒数。
+    let expeditionChecked = game === 'gs' && (res._expeditionExact === true || opts.expeditionOnly);
+    if (game === 'gs' && !expeditionChecked && opts.allowDetail !== false) {
+      const detail = await this.expeditionNote(e, uid, headers?.Cookie, opts.ownerQq || e.originalUserId || e.user_id).catch(() => false);
+      if (detail?.retcode === 0 && Array.isArray(detail.data?.expeditions)) {
+        Object.assign(data, detail.data);
+        data.expedition_observed_at = detail.observedAt || Date.now();
+        expeditionChecked = true;
+        delete data.expedition_unavailable;
+      } else {
+        // 明细暂不可用时明确展示失败状态，不把它当成没有派遣。
+        delete data.expeditions;
+        data.expedition_unavailable = true;
+      }
+    }
+    if (game === 'gs' && Array.isArray(data.expeditions)) {
+      data.expeditions_ = data.expeditions.length > 0 && data.expeditions.every(v => v.status === 'Finished');
+    }
 
     // 标注这份数据实际来自哪个米游社账号（stoken/CK 的属主 stuid）。
     // 原神体力 widget 接口不带 uid、只认 stoken 所属账号：两个不同的请求 UID
@@ -1500,7 +1540,7 @@ export class StaminaService extends plugin {
     //   xhh:transformer_view:<stuid>  解析结果缓存 30 分钟（质变仪状态以天计）
     //   xhh:transformer_ck:<stuid>    兑换出的 cookie_token 缓存 1 小时
     //   xhh:transformer_cool:<stuid>  失败/风控冷却 10 分钟，期间不再发请求
-    if (game === 'gs' && !data.transformer && headers?.Cookie) {
+    if (game === 'gs' && !data.transformer && !expeditionChecked && headers?.Cookie) {
       const stuid =
         cookiePart(headers.Cookie, 'stuid') ||
         cookiePart(headers.Cookie, 'ltuid') ||
@@ -1610,6 +1650,16 @@ export class StaminaService extends plugin {
                   }
                 }
                 if (noteRes?.retcode === 0) {
+                  // 同一 UID 的便笺补查成功后，也补回本次未取得的派遣明细。
+                  if (Array.isArray(noteRes.data?.expeditions)) {
+                    data.expeditions = noteRes.data.expeditions;
+                    data.current_expedition_num = noteRes.data.current_expedition_num ?? data.current_expedition_num;
+                    data.max_expedition_num = noteRes.data.max_expedition_num ?? data.max_expedition_num;
+                    data.expedition_observed_at = Date.now();
+                    data.expeditions_ = data.expeditions.length > 0 && data.expeditions.every(v => v.status === 'Finished');
+                    delete data.expedition_unavailable;
+                    expeditionChecked = true;
+                  }
                   // ⚠️ 宝钱字段必须**独立于质变仪**取，别塞进 data.transformer 的分支里。
                   // 两者是同一份 dailyNote 响应的不同字段：原先写在 `noteRes.data.transformer`
                   // 为真的分支内，于是「尚未获得质变仪」或该字段缺失的账号，宝钱 sec 会一起被丢掉
@@ -1742,6 +1792,52 @@ export class StaminaService extends plugin {
    * zzz 的 note 结构差异大且官方另有 widget 专用接口，这里不兜底（上层已排除）。
    * @returns {object|false} 形如 widget 的响应；失败返回 false
    */
+  /** 查询指定 UID 的派遣真身；普通出图短缓存 60 秒，到期复核始终跳过。 */
+  async expeditionNote(e, uid, cookie, qq, { fresh = false } = {}) {
+    if (!cookie) return false;
+    const sid = cookiePart(cookie, 'stuid') || cookiePart(cookie, 'ltuid') || cookiePart(cookie, 'account_id') || String(qq);
+    const cacheKey = 'xhh:expedition_note:' + sid + ':' + uid;
+    if (!fresh) {
+      try {
+        const saved = JSON.parse(await redis.get(cacheKey) || 'null');
+        if (saved?.retcode === 0 && Array.isArray(saved.data?.expeditions) && Date.now() - saved.observedAt < 60000) return saved;
+      } catch (_) {}
+    }
+    let ck = cookie, cachedCookie = false;
+    if (!/cookie_token=|ltoken=/.test(ck)) {
+      let saved = null;
+      try { saved = await redis.get('xhh:transformer_ck:' + sid); } catch (_) {}
+      const savedSid = cookiePart(saved || '', 'account_id') || cookiePart(saved || '', 'ltuid');
+      if (saved && savedSid !== sid) saved = null;
+      cachedCookie = !!saved;
+      ck = saved || await stokenToCookie({ stuid: sid, stoken: cookiePart(cookie, 'stoken'), mid: cookiePart(cookie, 'mid'), ck_stoken: cookie });
+      if (ck && /cookie_token=|ltoken=/.test(ck)) redisSetEx('xhh:transformer_ck:' + sid, ck, 3600).catch(() => {});
+    }
+    if (!ck || !/cookie_token=|ltoken=/.test(ck)) return false;
+    const ckSid = cookiePart(ck, 'account_id') || cookiePart(ck, 'ltuid') || cookiePart(ck, 'stuid');
+    if (ckSid !== sid) return false;
+    let result = await this.noteViaCookie(e, 'gs', ck, uid, qq);
+    if (cachedCookie && [-100, -10001, 10001, 10101].includes(Number(result?.retcode))) {
+      const renewed = await stokenToCookie({ stuid: sid, stoken: cookiePart(cookie, 'stoken'), mid: cookiePart(cookie, 'mid'), ck_stoken: cookie });
+      const renewedSid = cookiePart(renewed || '', 'account_id') || cookiePart(renewed || '', 'ltuid');
+      if (renewed && renewedSid === sid && /cookie_token=|ltoken=/.test(renewed)) {
+        await redisSetEx('xhh:transformer_ck:' + sid, renewed, 3600).catch(() => {});
+        result = await this.noteViaCookie(e, 'gs', renewed, uid, qq);
+      }
+    }
+    if (result?.retcode !== 0 || !Array.isArray(result.data?.expeditions) ||
+        (result.data.uid != null && String(result.data.uid) !== String(uid))) {
+      logger.debug?.(`[xhh-TL][expedition] uid=${uid} 明细暂不可用 retcode=${result?.retcode ?? 'network'}`);
+      return false;
+    }
+    // 仅保存出图需要的字段；凭据不进缓存内容。
+    const fields = ['expeditions','current_expedition_num','max_expedition_num','current_home_coin','max_home_coin','home_coin_recovery_time','transformer'];
+    const value = { retcode: 0, observedAt: Date.now(), data: Object.fromEntries(fields.filter(key => result.data[key] !== undefined).map(key => [key, result.data[key]])) };
+    if (result._expeditionExact) Object.defineProperty(value, '_expeditionExact', { value: true });
+    redisSetEx(cacheKey, JSON.stringify(value), 60).catch(() => {});
+    return value;
+  }
+
   async noteViaCookie(e, game, cookie, uid, qq = e.originalUserId || e.user_id, onSuccess) {
     try {
       const api = new LiteMysApi(uid, cookie, { game, log: false, auth: { e, qq, onSuccess } });
@@ -1753,13 +1849,39 @@ export class StaminaService extends plugin {
       // 于是这个「兜底」实际效果是**把现取的真指纹顶掉**，把本该可用的路径打成 5003。
       // 现在交给 LiteMysApi 自己 getFp 现取；取不到就让它不带 —— 不带同样 5003，
       // 但至少不会用一个已知失效的常量假装还在工作。
-      const res = await api.getData('dailyNote');
+      // 保持查询、过码、重试使用同一设备及指纹；补查和到期通知共用此入口。
+      const requestHeaders = game === 'gs' ? { 'x-rpc-device_id': api.device } : {};
+      let res = await api.getData('dailyNote', { headers: requestHeaders });
+      if (game === 'gs' && NOTE_CAPTCHA_RC.includes(Number(res?.retcode)) && config().auto_verify_addr) {
+        const challengeOut = {};
+        logger.info?.(`[xhh-TL][expedition] uid=${uid} dailyNote 撞码 retcode=${res.retcode}，自动过码后重试`);
+        const solved = await solveByLocalService({
+          challengeOut,
+          cookie: api.cookie,
+          autoVerifyAddr: config().auto_verify_addr,
+          device: api.device,
+          deviceFp: api._device_fp?.data?.device_fp || '',
+          clientType: api.getUrl('dailyNote').headers['x-rpc-client_type'],
+          game,
+        }).catch(() => false);
+        if (solved) {
+          for (const gap of TRANSFORMER_RETRY_GAPS) {
+            if (gap) await new Promise(resolve => setTimeout(resolve, gap));
+            res = await api.getData('dailyNote', { headers: {
+              ...requestHeaders,
+              ...(challengeOut.challenge ? { 'x-rpc-challenge': challengeOut.challenge } : {}),
+            } });
+            if (!NOTE_CAPTCHA_RC.includes(Number(res?.retcode))) break;
+          }
+        }
+      }
       if (!res || res.retcode !== 0 || !res.data) return res || false;
       // gs/sr 的 dailyNote 字段与 widget 完全同名（gs: current_resin/max_resin/
       // resin_recovery_time/expeditions…；sr: current_stamina/max_stamina/
       // stamina_recover_time/current_train_score/current_rogue_score/expeditions…），
       // 直接透传即可接回 note() 后续流程。level 由 getGameDate 补齐，
       // gs 缺 week_active_progress 时 buildStaminaData 自动回退到每日委托。
+      if (game === 'gs') Object.defineProperty(res, '_expeditionExact', { value: true });
       return res;
     } catch (err) {
       logger.debug?.(`[xhh-TL][noteViaCookie][${game}] ${err?.message}`);

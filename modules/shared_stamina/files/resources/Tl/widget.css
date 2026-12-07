@@ -402,3 +402,12 @@ body {
 .wg-row > .wg-wrap {
   flex: 0 0 auto;
 }
+
+.wg-expedition { margin:16rem 0; padding:16rem 18rem; border-radius:16rem; background:var(--list,rgba(255,255,255,.075)); }
+.wg-exp-head { display:flex; align-items:center; justify-content:space-between; font-size:20rem; font-weight:700; }
+.wg-exp-list { display:flex; justify-content:space-around; gap:8rem; margin-top:12rem; }
+.wg-exp-role { display:flex; flex:1; min-width:0; flex-direction:column; align-items:center; gap:6rem; font-size:17rem; white-space:nowrap; }
+.wg-exp-role img, .wg-exp-placeholder { width:48rem; height:48rem; border-radius:50%; object-fit:cover; background:rgba(255,255,255,.1); }
+.wg-exp-placeholder { display:flex; align-items:center; justify-content:center; }
+.wg-exp-role.finished > span:last-child { color:var(--accent,#9ad7bd); }
+.wg-exp-summary { margin-top:12rem; font-size:17rem; opacity:.75; }

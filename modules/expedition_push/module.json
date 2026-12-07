@@ -1,0 +1,26 @@
+{
+  "id": "expedition_push",
+  "label": "原神派遣到期提醒",
+  "description": "沿用洞天宝钱提醒图样式，展示派遣角色、完成状态和剩余时间，支持群聊与私聊订阅。",
+  "coreApi": 2,
+  "dependencies": [
+    "shared_stamina"
+  ],
+  "entries": [
+    {
+      "path": "apps/expeditionPush.js",
+      "export": "expeditionPush"
+    }
+  ],
+  "internal": false,
+  "requiresMiao": false,
+  "sourceFiles": [
+    "apps/expeditionPush.js",
+    "utils/expeditionSubscription.js",
+    "utils/expeditionCard.js",
+    "resources/expedition/Reminder.html",
+    "resources/expedition/Reminder.css"
+  ],
+  "minCoreVersion": "2.1.4",
+  "minNodeVersion": "18.17.0"
+}

@@ -66,6 +66,21 @@
         </div>
         {{/if}}
 
+        {{if d.expedition}}
+        <div class="wg-expedition">
+          <div class="wg-exp-head"><span>探索派遣</span><span>{{if d.expedition.unavailable}}暂不可用{{else}}{{d.expedition.total}} / {{d.expedition.max}}{{/if}}</span></div>
+          <div class="wg-exp-list">
+            {{each d.expedition.list role}}
+            <div class="wg-exp-role {{role.finished ? 'finished' : ''}}">
+              {{if role.icon}}<img src="{{role.icon}}" alt="{{role.name}}" />{{else}}<span class="wg-exp-placeholder">派</span>{{/if}}
+              <span>{{role.text}}</span>
+            </div>
+            {{/each}}
+          </div>
+          <div class="wg-exp-summary">{{d.expedition.summary}}</div>
+        </div>
+        {{/if}}
+
         <!-- 任务清单：每日委托 / 奖励等完成状态（与官方小组件同源） -->
         {{if d.status && d.status.length}}
         <div class="wg-acts wg-status">

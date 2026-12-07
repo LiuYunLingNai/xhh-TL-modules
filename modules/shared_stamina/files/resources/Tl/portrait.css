@@ -308,3 +308,14 @@ body {
 .pt-row > .pt-card {
   flex: 0 0 auto;
 }
+
+/* 每名派遣角色独立倒计时，沿用卡片配色。 */
+.pt-has-expedition .pt-main { padding-bottom: 18rem; }
+.pt-expedition { position:relative; z-index:2; width:450rem; margin:0 34rem 120rem 40rem; padding:14rem 16rem; border-radius:16rem; background:rgba(24,28,44,.46); color:inherit; }
+.pt-exp-head { display:flex; justify-content:space-between; align-items:center; font-size:20rem; font-weight:700; }
+.pt-exp-list { display:flex; gap:8rem; justify-content:space-around; margin-top:8rem; }
+.pt-exp-role { display:flex; flex-direction:column; align-items:center; gap:4rem; min-width:0; flex:1; font-size:16rem; white-space:nowrap; }
+.pt-exp-role img, .pt-exp-placeholder { width:48rem; height:48rem; object-fit:cover; border-radius:50%; background:rgba(255,255,255,.12); }
+.pt-exp-placeholder { display:flex; align-items:center; justify-content:center; }
+.pt-exp-role.finished > span:last-child { color:#9ad7bd; }
+.pt-exp-summary { margin-top:8rem; font-size:17rem; opacity:.75; }

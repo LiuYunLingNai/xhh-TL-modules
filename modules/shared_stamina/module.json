@@ -48,7 +48,8 @@
     "resources/Tl/tl.css",
     "resources/Tl/widget.css",
     "utils/portraitPalette.js",
-    "utils/staminaService.js"
+    "utils/staminaService.js",
+    "utils/expeditionData.js"
   ],
   "minCoreVersion": "2.1.0",
   "minNodeVersion": "18.17.0"
