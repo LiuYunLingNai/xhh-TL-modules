@@ -32,6 +32,7 @@ const SIGN_ACT_ID = {
   gs: 'e202311201442471',
   sr: 'e202304121516551',
   zzz: 'e202406242138391',
+  hyg: 'e202611241658231',
 }
 
 // 签到接口 x-rpc-signgame（gs 传 hk4e；sr/zzz 各自 biz）
@@ -39,9 +40,10 @@ const SIGN_GAME = {
   gs: 'hk4e',
   sr: 'hkrpg',
   zzz: 'zzz',
+  hyg: 'hyg',
 }
 
-const GAME_LABEL = { gs: '原神', sr: '星铁', zzz: '绝区零' }
+const GAME_LABEL = { gs: '原神', sr: '星铁', zzz: '绝区零', hyg: '星布谷地' }
 
 const SIGN_HOST = 'https://api-takumi.mihoyo.com/'
 // 签到专用 salt（LK2，@Womsxd）：event/luna/* 的 DS 用它，且不含 q/b
@@ -77,13 +79,15 @@ function buildSignHeaders(cookie, device, deviceFp, game) {
   }
   const sg = SIGN_GAME[game]
   if (sg) headers['x-rpc-signgame'] = sg
+  if (game === 'hyg') Object.assign(headers, { 'x-rpc-captcha_version': 'v4', 'x-rpc-gt_version': 'v4', Referer: 'https://act.mihoyo.com/planet/community/signin/index.html' })
   return headers
 }
 
 // 撞验证码的判定：challenge 出现 或 风控码
-function isCaptcha(res) {
-  const rc = Number(res?.retcode)
-  return !!(res?.data?.challenge || res?.data?.gt || [1034, 5003, 10035, 10041].includes(rc))
+export function isCaptcha(res) {
+  const rc = Number(res?.retcode), d = res?.data || {}, risk = d.gt_result?.is_risk ? d.gt_result : d
+  const v4 = risk.geetest_v4 || risk.v4_info || {}
+  return !!(risk.challenge || risk.gt || risk.is_risk === true || Number(risk.is_risk) === 1 || Number(risk.risk_code) > 0 || (v4.captcha_id && risk.is_risk !== false && risk.is_risk !== 0) || [1034, 5003, 10035, 10041].includes(rc))
 }
 
 /**
@@ -97,20 +101,31 @@ function isCaptcha(res) {
  *   code: 'ok' 签到成功 | 'already' 今日已签 | 'captcha' 触发验证码（未过/过码失败）|
  *         'expired' 登录失效 | 'first_bind' 需先手动签 | 'no_role' 接口未找到角色 | 'fail' 其他失败
  */
+// 手动与定时撞在同一角色时共用本次结果，避免重复提交。
+const inFlight = new Map()
 export async function signOne(uid, cookie, game = 'gs', opts = {}) {
+  const key = `${game}:${opts.region || ''}:${uid}:${md5(cookie || '')}`
+  if (inFlight.has(key)) return inFlight.get(key)
+  const task = doSignOne(uid, cookie, game, opts)
+  inFlight.set(key, task)
+  try { return await task } finally { if (inFlight.get(key) === task) inFlight.delete(key) }
+}
+async function doSignOne(uid, cookie, game = 'gs', opts = {}) {
   const { autoVerifyAddr = '' } = opts
   const label = GAME_LABEL[game] || game
   const actId = SIGN_ACT_ID[game]
   if (!actId) return { code: 'fail', msg: `不支持的游戏: ${game}`, game, uid }
   if (!uid || !cookie) return { code: 'expired', msg: '登录信息不完整，请【#扫码登录】', game, uid }
 
-  const server = getServer(String(uid), game)
+  const server = game === 'hyg' ? String(opts.region || '') : getServer(String(uid), game)
+  if (!/^[a-zA-Z0-9_]+$/.test(server)) return { code: 'fail', msg: `${label} 角色区服缺失，请重新查询角色`, game, uid }
+  const deviceUid = opts.bindingUid || uid
 
   // 复用 LiteMysApi 取「真」device_fp + 稳定 device_id（避开验证码的关键）
   let deviceFp = ''
   let device = ''
   try {
-    const api = new LiteMysApi(uid, cookie, { game, server, log: false })
+    const api = new LiteMysApi(deviceUid, cookie, { game, server, log: false })
     device = api.device
     const fpRes = await api.getData('getFp', {
       seed_id: md5(String(uid) + Date.now()).slice(0, 16),
@@ -120,10 +135,12 @@ export async function signOne(uid, cookie, game = 'gs', opts = {}) {
   } catch (err) {
     log.debug(`[xhh-TL][sign] getFp 失败 ${uid}: ${err?.message}`)
   }
+  if (game === 'hyg' && !deviceFp) return { code: 'fail', msg: '暂时无法取得签到设备信息，请稍后重试', game, uid }
   if (!device) device = `Yz-${md5(String(uid)).substring(0, 5)}`
 
-  const infoUrl = `${SIGN_HOST}event/luna/info?act_id=${actId}&region=${server}&uid=${uid}&lang=zh-cn`
-  const signUrl = `${SIGN_HOST}event/luna/sign`
+  const signBase = `${SIGN_HOST}event/luna${game === 'hyg' ? '/hyg' : ''}`
+  const infoUrl = `${signBase}/info?act_id=${actId}&region=${server}&uid=${uid}&lang=zh-cn`
+  const signUrl = `${signBase}/sign${game === 'hyg' ? '?lang=zh-cn' : ''}`
 
   // 只对明确的登录拒绝换票，签到接口超时/断网不重放；一次签到至多换票一次。
   let refreshAttempted = false
@@ -131,7 +148,7 @@ export async function signOne(uid, cookie, game = 'gs', opts = {}) {
     if (refreshAttempted || ![-1, -100, -101, -10001, 1001, 10001, 10103].includes(Number(res?.retcode)) || !/(登录|login)/i.test(res?.message || '')) return res
     refreshAttempted = true
     const { retryBoundCookie } = await import('./ckAutoRefresh.js')
-    return retryBoundCookie(res, { e: opts.e, qq: opts.qq, uid, game, cookie, retry,
+    return retryBoundCookie(res, { e: opts.e, qq: opts.qq, uid: opts.bindingUid || uid, game: opts.bindingGame || game, cookie, retry,
       onSuccess: ck => { cookie = ck } })
   }
   const readInfo = ck => fetch(infoUrl, {
@@ -142,6 +159,13 @@ export async function signOne(uid, cookie, game = 'gs', opts = {}) {
   try {
     let infoRes = await readInfo(cookie)
     infoRes = await recover(infoRes, readInfo)
+    if (isCaptcha(infoRes)) {
+      const addr = autoVerifyAddr || config().auto_verify_addr || ''
+      const out = {}
+      if (addr && await solveByLocalService({ cookie, autoVerifyAddr: addr, device, deviceFp, game, clientType: '5', challengeOut: out, captcha: infoRes?.data })) {
+        infoRes = await fetch(infoUrl, { headers: { ...buildSignHeaders(cookie, device, deviceFp, game), ...(out.challenge ? { 'x-rpc-challenge': out.challenge } : {}), ...out.headers }, signal: AbortSignal.timeout(12000) }).then(r => r.json())
+      }
+    }
 
     log.debug(`[xhh-TL][sign] game=${game} uid=${uid} region=${server} phase=info retcode=${infoRes?.retcode}`)
     if (Number(infoRes?.retcode) === -10002) {
@@ -150,6 +174,9 @@ export async function signOne(uid, cookie, game = 'gs', opts = {}) {
     }
     if ([-100, -101, 10001, -10001].includes(Number(infoRes?.retcode))) {
       return { code: 'expired', msg: `${label} 登录暂时无法恢复，请稍后重试；持续失败请【#扫码登录】`, game, uid }
+    }
+    if (isCaptcha(infoRes) || Number(infoRes?.retcode) !== 0) {
+      return { code: isCaptcha(infoRes) ? 'captcha' : 'fail', msg: `${label} 签到状态查询失败，请稍后重试`, game, uid }
     }
     if (infoRes?.data?.first_bind) {
       return { code: 'first_bind', msg: `${label} 需先在米游社 App 手动签到一次`, game, uid }
@@ -160,15 +187,17 @@ export async function signOne(uid, cookie, game = 'gs', opts = {}) {
     }
   } catch (err) {
     log.debug(`[xhh-TL][sign] info 失败 ${uid}: ${err?.message}`)
+    return { code: 'fail', msg: `${label} 签到状态查询失败，请稍后重试`, game, uid }
   }
 
   // 发一次签到 POST，归一成 { rc, res }
   let challenge = ''
+  let verificationHeaders = {}
   const doSign = async (requestCookie = cookie) => {
     const body = JSON.stringify({ act_id: actId, region: server, uid: String(uid), lang: 'zh-cn' })
     const res = await fetch(signUrl, {
       method: 'POST',
-      headers: { ...buildSignHeaders(requestCookie, device, deviceFp, game), ...(challenge ? { 'x-rpc-challenge': challenge } : {}) },
+      headers: { ...buildSignHeaders(requestCookie, device, deviceFp, game), ...(challenge ? { 'x-rpc-challenge': challenge } : {}), ...verificationHeaders },
       body,
       signal: AbortSignal.timeout(12000),
     }).then((r) => r.json())
@@ -188,11 +217,12 @@ export async function signOne(uid, cookie, game = 'gs', opts = {}) {
     if (isCaptcha(signRes) && auto) {
       log.mark(`[xhh-TL][sign] uid=${uid} 撞验证码，尝试过码…`)
       const challengeOut = {}
-      const ok = await solveByLocalService({ cookie, autoVerifyAddr: auto, device, deviceFp, game, clientType: '5', challengeOut })
+      const ok = await solveByLocalService({ cookie, autoVerifyAddr: auto, device, deviceFp, game, clientType: '5', challengeOut, captcha: signRes?.data?.gt_result || signRes?.data })
       if (ok) {
         verified = true
         challenge = challengeOut.challenge || ''
-        for (const gap of [0, 6000, 15000]) {
+        verificationHeaders = challengeOut.headers || {}
+        for (const gap of (verificationHeaders['x-rpc-lot_number'] ? [0] : [0, 6000, 15000])) {
           if (gap) await new Promise(resolve => setTimeout(resolve, gap))
           ;({ rc, res: signRes } = await doSign())
           if (!isCaptcha(signRes)) break
@@ -220,6 +250,10 @@ export async function signOne(uid, cookie, game = 'gs', opts = {}) {
     if (rc === -10002) {
       log.mark(`[xhh-TL][sign] game=${game} uid=${uid} region=${server} phase=sign retcode=-10002`)
       return { code: 'no_role', msg: `${label} 未查询到签到角色，请稍后重试并核对绑定 UID`, game, uid }
+    }
+    if (rc === 0 && game === 'hyg') {
+      const confirmed = await readInfo(cookie)
+      if (Number(confirmed?.retcode) !== 0 || confirmed?.data?.is_sign !== true) return { code: 'fail', msg: `${label} 签到结果暂未确认，请稍后查询`, game, uid }
     }
     if (rc === 0) {
       return { code: 'ok', msg: `${label} 签到成功`, game, uid }

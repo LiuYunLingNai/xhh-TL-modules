@@ -1,7 +1,7 @@
 import { taskIsCurrent } from '../utils/taskLifecycle.js'
 import { subscriptionRoute, deliveryGroup, scheduledEvent, canChangeSubscription, ownsSubscription, subscriptionMatches } from '../utils/delivery.js'
 /**
- * 米游社自动签到（原神 / 星铁 / 绝区零）
+ * 米游社自动签到（原神 / 星铁 / 绝区零 / 星布谷地）
  *
  * - 用户 opt-in 订阅：发 #原神自动签到 后才纳入每日自动签，仿体力推送的显式订阅
  * - 手动签到：#原神签到 / #星铁签到 / #绝区零签到 —— 立即签一次并回报结果
@@ -11,8 +11,8 @@ import { subscriptionRoute, deliveryGroup, scheduledEvent, canChangeSubscription
  * - 签到走 utils/signClient.js（稳定 device_id + 真 device_fp），弹验证码概率低
  *
  * 指令（仅群内）：
- *   #原神签到 / #星铁签到 / #绝区零签到        立即签一次
- *   #原神自动签到 / #原神自动签到开启          开启每日自动签（星铁/绝区零同理）
+ *   #原神签到 / #星铁签到 / #绝区零签到 / #星布谷地签到        立即签一次
+ *   #原神自动签到 / #原神自动签到开启          开启每日自动签（星铁/绝区零/星布谷地同理）
  *   #原神自动签到关闭                          关闭
  *   #签到列表 / #自动签到列表                  查看自己的订阅
  */
@@ -24,6 +24,7 @@ import plugin from '../../../lib/plugins/plugin.js'
 import Runtime from '../../../lib/plugins/runtime.js'
 import { createUser, hasRuntimeBinding } from '../utils/userBind.js'
 import { getSignAccounts } from '../utils/signAccounts.js'
+import { getHygSignAccounts } from '../utils/hygAccounts.js'
 import { findStokenEntry, stokenToCookie } from '../utils/auth.js'
 import { signOne, GAME_LABEL } from '../utils/signClient.js'
 import { config, pluginDir, pickHelpBgImage, toFileUrl, toDataUrl } from '../utils/pluginConfig.js'
@@ -37,12 +38,13 @@ const CONFIG_FILE = path.join(DATA_DIR, 'auto_sign.json')
 // 默认凌晨随机分钟，避开整点风控高峰
 const DEFAULT_CRON = '23 0 * * *'
 
-const GAMES = ['gs', 'sr', 'zzz']
+const GAMES = ['gs', 'sr', 'zzz', 'hyg']
 
 const GAME_ALIAS = {
   gs: '(?:原神|yuanshen|ys)',
   sr: '(?:星铁|崩铁|星穹铁道|xt)',
   zzz: '(?:绝区零|zzz)',
+  hyg: '(?:星布谷地|星布|谷地|hyg|planet)',
 }
 
 // 汇总图各游戏行图标（resources/help/icons 下的 logo）
@@ -50,6 +52,7 @@ const GAME_ICON = {
   gs: 'help/icons/gs-logo.webp',
   sr: 'help/icons/sr-logo.webp',
   zzz: 'help/icons/zzz.webp',
+  hyg: 'auto_sign/hyg.png',
 }
 
 // ============ 配置读写 ============
@@ -82,9 +85,15 @@ function loadSubs() {
 function saveSubs(subs) {
   try {
     ensureDir()
-    fs.writeFileSync(CONFIG_FILE, JSON.stringify(subs, null, 2))
+    const temporary = `${CONFIG_FILE}.${process.pid}.tmp`
+    try {
+      fs.writeFileSync(temporary, JSON.stringify(subs, null, 2))
+      fs.renameSync(temporary, CONFIG_FILE)
+    } finally { if (fs.existsSync(temporary)) fs.unlinkSync(temporary) }
+    return true
   } catch (err) {
     logger?.error?.(`[xhh-TL][自动签到] 保存配置失败: ${err.message}`)
+    return false
   }
 }
 
@@ -95,7 +104,7 @@ export class autoSign extends plugin {
 
     super({
       name: '[小火花]米游社自动签到',
-      dsc: '原神/星铁/绝区零 每日自动签到',
+      dsc: '原神/星铁/绝区零/星布谷地 每日自动签到',
       event: 'message',
       priority: -Infinity,
       rule: [
@@ -103,14 +112,17 @@ export class autoSign extends plugin {
         { reg: `^\\s*#?${GAME_ALIAS.gs}自动签到\\s*(?:关闭|关|取消|停止)\\s*$`, fnc: 'offGs' },
         { reg: `^\\s*#?${GAME_ALIAS.sr}自动签到\\s*(?:关闭|关|取消|停止)\\s*$`, fnc: 'offSr' },
         { reg: `^\\s*#?${GAME_ALIAS.zzz}自动签到\\s*(?:关闭|关|取消|停止)\\s*$`, fnc: 'offZzz' },
+        { reg: `^\\s*#?${GAME_ALIAS.hyg}自动签到\\s*(?:关闭|关|取消|停止)\\s*$`, fnc: 'offHyg' },
         // 自动签到（开启）
         { reg: `^\\s*#?${GAME_ALIAS.gs}自动签到\\s*(?:开启|开|打开)?\\s*$`, fnc: 'onGs' },
         { reg: `^\\s*#?${GAME_ALIAS.sr}自动签到\\s*(?:开启|开|打开)?\\s*$`, fnc: 'onSr' },
         { reg: `^\\s*#?${GAME_ALIAS.zzz}自动签到\\s*(?:开启|开|打开)?\\s*$`, fnc: 'onZzz' },
+        { reg: `^\\s*#?${GAME_ALIAS.hyg}自动签到\\s*(?:开启|开|打开)?\\s*$`, fnc: 'onHyg' },
         // 立即签到
         { reg: `^\\s*#?${GAME_ALIAS.gs}签到\\s*$`, fnc: 'signGs' },
         { reg: `^\\s*#?${GAME_ALIAS.sr}签到\\s*$`, fnc: 'signSr' },
         { reg: `^\\s*#?${GAME_ALIAS.zzz}签到\\s*$`, fnc: 'signZzz' },
+        { reg: `^\\s*#?${GAME_ALIAS.hyg}签到\\s*$`, fnc: 'signHyg' },
         // 列表
         { reg: '^\\s*#?(?:自动)?签到(?:列表|状态|查询)\\s*$', fnc: 'listSubs' },
       ],
@@ -149,6 +161,7 @@ export class autoSign extends plugin {
   async signGs(e) { return this._signNow(e, 'gs') }
   async signSr(e) { return this._signNow(e, 'sr') }
   async signZzz(e) { return this._signNow(e, 'zzz') }
+  async signHyg(e) { return this._signNow(e, 'hyg') }
 
   async _signNow(e, game) {
     if (this._groupOnly(e)) return true
@@ -160,6 +173,10 @@ export class autoSign extends plugin {
     } catch (err) {
       logger?.error?.(`[xhh-TL][自动签到] 读取账号失败 ${e.user_id}/${game}: ${err.message}`)
       e.reply('读取账号失败，请稍后重试~', quoteEnabled())
+      return true
+    }
+    if (!results.length && game === 'hyg') {
+      e.reply('当前米游社账号没有星布谷地角色，请先进入游戏创建角色，再发送 #星布谷地签到', quoteEnabled())
       return true
     }
     if (!results.length) {
@@ -176,6 +193,7 @@ export class autoSign extends plugin {
   async onGs(e) { return this._on(e, 'gs') }
   async onSr(e) { return this._on(e, 'sr') }
   async onZzz(e) { return this._on(e, 'zzz') }
+  async onHyg(e) { return this._on(e, 'hyg') }
 
   async _on(e, game) {
     if (this._groupOnly(e)) return true
@@ -186,10 +204,16 @@ export class autoSign extends plugin {
     let uidList
     try {
       const user = await createUser(e.user_id, e)
-      uidList = getSignAccounts(user, game).map((account) => account.uid)
+      const found = await this._accounts(user, game, e, e.user_id)
+      if (found.errors.length) { await e.reply(found.errors.map(x => `${x.uid}：${x.msg}`).join('\n'), quoteEnabled()); return true }
+      uidList = found.accounts.map(account => account.uid)
     } catch (err) {
       logger?.error?.(`[xhh-TL][自动签到] 枚举 UID 失败 ${e.user_id}/${game}: ${err.message}`)
       e.reply('读取账号失败，请稍后重试~', quoteEnabled())
+      return true
+    }
+    if (!uidList.length && game === 'hyg') {
+      e.reply('当前米游社账号没有星布谷地角色，请先进入游戏创建角色并完成米游社扫码登录', quoteEnabled())
       return true
     }
     if (!uidList.length) {
@@ -200,7 +224,7 @@ export class autoSign extends plugin {
     const subs = loadSubs()
     if(!canChangeSubscription(subs[game][String(e.user_id)],e))return true
     subs[game][String(e.user_id)] = subscriptionRoute(e)
-    saveSubs(subs)
+    if (!saveSubs(subs)) { await e.reply('保存签到订阅失败，请稍后重试', quoteEnabled()); return true }
     e.reply(
       `✅ 已开启${label}每日自动签到（名下 ${uidList.length} 个 UID）\n发送 #${label}签到 可立即签一次`,
       true,
@@ -212,6 +236,7 @@ export class autoSign extends plugin {
   async offGs(e) { return this._off(e, 'gs') }
   async offSr(e) { return this._off(e, 'sr') }
   async offZzz(e) { return this._off(e, 'zzz') }
+  async offHyg(e) { return this._off(e, 'hyg') }
 
   async _off(e, game) {
     if (this._groupOnly(e)) return true
@@ -221,7 +246,7 @@ export class autoSign extends plugin {
     if (subs[game][qq]) {
       if(!canChangeSubscription(subs[game][qq],e))return true
       delete subs[game][qq]
-      saveSubs(subs)
+      if (!saveSubs(subs)) { await e.reply('保存签到订阅失败，请稍后重试', quoteEnabled()); return true }
       e.reply(`已关闭${label}自动签到`, quoteEnabled())
     } else {
       e.reply(`你还没有开启${label}自动签到`, quoteEnabled())
@@ -252,15 +277,21 @@ export class autoSign extends plugin {
    * 对某 QQ 某游戏名下全部绑定 UID 逐个签到。
    * @returns {Promise<Array<{uid,code,msg,game}>>}
    */
+  async _accounts(user, game, e, qq) {
+    return game === 'hyg' ? getHygSignAccounts(user, { e, qq }) : { accounts: getSignAccounts(user, game), errors: [] }
+  }
+
   async signUserGame(e, qq, game, realE = null) {
     const results = []
     const event = realE || e
     const user = await createUser(qq, event)
-    const accounts = getSignAccounts(user, game)
+    const found = await this._accounts(user, game, event, qq)
+    const accounts = found.accounts
+    results.push(...found.errors)
     logger?.debug?.(`[xhh-TL][自动签到] ${qq}/${game} 可签角色=${accounts.map(({ uid, ltuid }) => `${uid}@${ltuid}`).join(',') || '无'}`)
     if (!accounts.length) return results
 
-    for (const { uid, ltuid, ck: boundCk } of accounts) {
+    for (const { uid, ltuid, ck: boundCk, region, sourceUid, sourceGame } of accounts) {
       try {
         let ck = boundCk
         // 无宿主的旧版 stoken 用户仍可换完整 CK，但只能换本角色属主的凭证。
@@ -278,7 +309,7 @@ export class autoSign extends plugin {
         // 签到撞码时只会走全自动过码服务，定时任务（e 为空）同样有效
         const opts = {
           autoVerifyAddr: config().auto_verify_addr || '',
-          e: event, qq,
+          e: event, qq, region, bindingUid: sourceUid, bindingGame: sourceGame,
         }
         const r = await signOne(uid, ck, game, opts)
         logger?.debug?.(`[xhh-TL][自动签到] ${qq}/${game} uid=${uid} ltuid=${ltuid} 结果=${r.code}`)
@@ -465,8 +496,8 @@ export default autoSign
 
 // 关掉 auto_sign_enable 后，签到与自动签到订阅指令都不再响应
 guardModule(autoSign, 'auto_sign', [
-  'offGs', 'offSr', 'offZzz',
-  'onGs', 'onSr', 'onZzz',
-  'signGs', 'signSr', 'signZzz',
+  'offGs', 'offSr', 'offZzz', 'offHyg',
+  'onGs', 'onSr', 'onZzz', 'onHyg',
+  'signGs', 'signSr', 'signZzz', 'signHyg',
   'listSubs',
 ])

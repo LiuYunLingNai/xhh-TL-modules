@@ -24,7 +24,7 @@ const log = {
  * @param {string|object} [opts.device] 撞码那次请求的设备（id 字符串或 { id, fp }）
  * @param {string} [opts.deviceFp] 设备指纹
  * @param {string} [opts.clientType] 客户端形态：2=App / 5=网页
- * @param {string} [opts.game] gs / sr / zzz
+ * @param {string} [opts.game] gs / sr / zzz / hyg
  * @param {object} [opts.challengeOut] 传对象进来时，会把米游社颁的 challenge 写进 .challenge ——
  *   POST 类接口（签到）必须拿它当 x-rpc-challenge 重发才放行，光清风险分不管用。
  * @returns {Promise<boolean>} 是否过码成功
@@ -37,12 +37,23 @@ export async function solveByLocalService({
   clientType = '',
   game = '',
   challengeOut = null,
+  captcha = null,
 }) {
   try {
     // 把调用方的设备/客户端类型/游戏一起送过去：过码要跟调用方同一套身份，米游社才认
     const devId = typeof device === 'object' && device ? device.id : device
     const devFp = (typeof device === 'object' && device ? device.fp : '') || deviceFp || ''
+    if (challengeOut) { delete challengeOut.challenge; delete challengeOut.headers }
     const payload = { cookie }
+    if (captcha && typeof captcha === 'object') {
+      const risk = captcha.gt_result || captcha
+      const v4 = risk.geetest_v4 || risk.v4_info
+      payload.captcha = {}
+      if (v4 && typeof v4.captcha_id === 'string') payload.captcha.geetest_v4 = {
+        captcha_id: v4.captcha_id, ...(typeof v4.risk_type === 'string' ? { risk_type: v4.risk_type } : {}),
+      }
+      for (const key of ['gt', 'challenge', 'gt_version']) if (typeof risk[key] === 'string') payload.captcha[key] = risk[key]
+    }
     if (devId) {
       payload.deviceId = String(devId)
       payload.deviceFp = String(devFp)
@@ -56,11 +67,22 @@ export async function solveByLocalService({
       signal: AbortSignal.timeout(360000),
     }).then((r) => r.json())
     if (res?.data?.result === 'ok') {
-      log.mark(`[xhh-TL][verify] 本地服务自动过码成功（第 ${res.data.round} 轮）`)
-      if (challengeOut) challengeOut.challenge = res.data.challenge || ''
+      if (challengeOut) {
+        challengeOut.challenge = typeof res.data.challenge === 'string' ? res.data.challenge : ''
+        const values = res.data.geetest_v4 || res.data.v4_info || res.data
+        const fields = ['lot_number', 'captcha_output', 'pass_token', 'gen_time']
+        const headers = {}
+        for (const key of fields) {
+          const value = values[key] ?? res.data.headers?.[`x-rpc-${key}`]
+          if ((typeof value === 'string' || typeof value === 'number') && String(value).length <= 16384 && !/[\r\n]/.test(String(value))) headers[`x-rpc-${key}`] = String(value)
+        }
+        if (fields.every(key => headers[`x-rpc-${key}`])) challengeOut.headers = { ...headers, 'x-rpc-captcha_version': 'v4' }
+        if (!challengeOut.challenge && !challengeOut.headers) return false
+      }
+      log.mark(`[xhh-TL][verify] 自动验证服务返回有效结果（第 ${res.data.round || 1} 轮）`)
       return true
     }
-    log.mark(`[xhh-TL][verify] 本地服务未过码: ${JSON.stringify(res).slice(0, 120)}`)
+    log.mark('[xhh-TL][verify] 自动验证服务未返回有效验证结果')
     return false
   } catch (err) {
     log.error(`[xhh-TL][verify] 本地服务不可用: ${err?.message}`)
@@ -73,7 +95,7 @@ export async function solveByLocalService({
  * 多账号时总耗时≈最慢那个号，而不是逐个相加（服务端按 display 池大小并发）。
  * @param {string[]} cookies 各账号的完整 cookie
  * @param {string} autoVerifyAddr
- * @param {string} [game] gs / sr / zzz
+ * @param {string} [game] gs / sr / zzz / hyg
  * @returns {Promise<boolean[]>} 与 cookies 等长的结果数组
  */
 export async function solveBatchByLocalService(cookies, autoVerifyAddr, game = '') {

@@ -1,7 +1,7 @@
 {
   "id": "auto_sign",
   "label": "米游社自动签到",
-  "description": "原神、星铁、绝区零手动签到与每日自动签到。",
+  "description": "原神、星铁、绝区零、星布谷地手动签到与每日自动签到。",
   "coreApi": 2,
   "dependencies": [
     "shared_account",
@@ -18,7 +18,9 @@
   "sourceFiles": [
     "apps/autoSign.js",
     "resources/auto_sign/auto_sign.html",
-    "utils/signClient.js"
+    "utils/signClient.js",
+    "utils/hygAccounts.js",
+    "resources/auto_sign/hyg.png"
   ],
   "minCoreVersion": "2.1.0",
   "minNodeVersion": "18.17.0"
