@@ -2,82 +2,129 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8" />
-<link rel="stylesheet" href="{{ppath}}role_combat/role_combat.css?v=20261122-account-identity" />
+<title>幻想真境剧诗</title>
+<link rel="stylesheet" href="{{ppath}}role_combat/role_combat.css?v=20261208-playbill" />
 <style>html { font-size: {{scalePx}}px; }</style>
 </head>
 <body class="theme-{{theme}}">
 {{set elementNames = { pyro: '火', hydro: '水', dendro: '草', electro: '雷', cryo: '冰', anemo: '风', geo: '岩' } }}
 <div class="stage" id="container" {{if bgImage}}style="background-image: url('{{bgImage}}');"{{/if}}>
 <main class="folio">
-<div class="anime-ribbon"></div><span class="anime-corner tl" aria-hidden="true"></span><span class="anime-corner tr" aria-hidden="true"></span><span class="anime-corner bl" aria-hidden="true"></span><span class="anime-corner br" aria-hidden="true"></span>
-<svg class="anime-deco" viewBox="0 0 310 185" fill="none" aria-hidden="true"><circle cx="262" cy="24" r="126" stroke="currentColor" stroke-opacity="0.12" stroke-width="1.5" stroke-dasharray="6 6"/><circle cx="262" cy="24" r="84" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.2"/><path d="M168 38 L172 48 L182 52 L172 56 L168 66 L164 56 L154 52 L164 48 Z" fill="currentColor" fill-opacity="0.34"/><path d="M126 18 L128 23 L133 25 L128 27 L126 32 L124 27 L119 25 L124 23 Z" fill="#f0a83e" fill-opacity="0.45"/></svg>
+<div class="anime-ribbon"></div>
+
 <header class="masthead">
-<div class="masthead-top"><span class="imprint">小火花 <i>/</i> 原神战前手册</span><span class="edition">幻想角色</span></div>
-<div class="cover">
-<div class="cover-copy">
-<p class="kicker">IMAGINARIUM THEATER</p>
-<h1>幻想真境剧诗</h1>
-<p class="cover-subtitle">这一期，谁能登台？</p>
-<div class="identity"><img class="identity-avatar" src="https://q1.qlogo.cn/g?b=qq&s=640&nk={{qq}}" alt=""><div><strong class="identity-name">{{queryUser}}</strong><span class="identity-uid">UID {{queryUid || '未绑定'}}</span></div></div>{{if !filterApplied}}<p class="identity-mode">当期全部可用角色</p>{{/if}}
-</div>
-<div class="issue"><span class="issue-year">{{month.slice(0, 4)}} / 剧诗期次</span><b>{{month.slice(5)}}</b><span class="issue-month">{{month}}</span></div>
-</div>
-<div class="brief">
-<div class="requirements"><span class="brief-label">限制元素</span><div class="element-tokens">{{each elements el}}<i class="token {{el}}">{{elementNames[el] || el}}</i>{{/each}}</div></div>
-<div class="brief-count"><b>{{opening.length}}</b><span>开幕角色</span></div>
-<div class="brief-count"><b>{{invite.length}}</b><span>特邀角色</span></div>
-<div class="brief-count"><b>{{available.length}}</b><span>可用角色</span></div>
-</div>
-{{if fallback}}<p class="notice warning">{{requestedMonth}} 暂无数据，请换个月份查询。</p>{{/if}}
+  <svg class="curtain-ornament" viewBox="0 0 820 210" fill="none" aria-hidden="true">
+    <path d="M0 0 Q190 130 410 42 Q630 130 820 0 L820 210 L0 210 Z" fill="rgba(244, 211, 126, 0.04)"/>
+    <circle cx="410" cy="96" r="142" stroke="#f7dc88" stroke-opacity="0.16" stroke-width="1.3" stroke-dasharray="4 6"/>
+    <circle cx="410" cy="96" r="106" stroke="#f7dc88" stroke-opacity="0.22" stroke-width="1.2"/>
+    <path d="M134 52 L138 62 L148 66 L138 70 L134 80 L130 70 L120 66 L130 62 Z" fill="#f7dc88" fill-opacity="0.72"/>
+    <path d="M686 52 L690 62 L700 66 L690 70 L686 80 L682 70 L672 66 L682 62 Z" fill="#f7dc88" fill-opacity="0.72"/>
+  </svg>
+
+  <div class="proscenium-top">
+    <div class="identity">
+      <img class="identity-avatar" src="https://q1.qlogo.cn/g?b=qq&s=640&nk={{qq}}" alt="">
+      <div>
+        <strong class="identity-name">{{queryUser}}</strong>
+        <span class="identity-uid">UID {{queryUid || '未绑定'}}</span>
+      </div>
+    </div>
+    <div class="counts-inline">
+      <span>开幕 <b>{{opening.length}}</b></span>
+      <span>特邀 <b>{{invite.length}}</b></span>
+      <span>可用 <b>{{available.length}}</b></span>
+    </div>
+  </div>
+
+  <div class="proscenium-center">
+    <div class="playbill-kicker"><span>✦</span><strong class="month-pill">{{month}}</strong><span>✦</span></div>
+    <h1>幻想真境剧诗</h1>
+    {{if !filterApplied}}<p class="identity-mode">当前展示当期全部可用角色</p>{{/if}}
+    {{if fallback}}<p class="notice warning">{{requestedMonth}} 暂无数据，请换个月份查询。</p>{{/if}}
+  </div>
+
+  <div class="vision-seal-bar">
+    <span class="seal-label">本期限制元素</span>
+    <div class="element-tokens">{{each elements el}}<i class="token {{el}}">{{elementNames[el] || el}}</i>{{/each}}</div>
+  </div>
 </header>
 
-<section class="chapter cast-chapter">
-<div class="chapter-heading"><h2>登台阵容</h2><span class="chapter-caption">开幕与特邀，一眼查齐</span></div>
-<div class="cast-columns">
-<section class="cast-pane opening-pane">
-<h3>开幕角色 <span>{{opening.length}} 位</span></h3>
-<div class="cast-list">
-{{each opening c}}<div class="cast-member" data-kind="opening" data-element="{{c.elemClass}}"><img src="{{c.face}}" alt=""><div class="cast-copy"><strong>{{c.name}}</strong><div class="cast-meta"><span class="element-word {{c.elemClass}}">{{c.elemName}}</span><span>{{c.star}}★</span></div></div></div>{{/each}}
-</div>
-</section>
-<section class="cast-pane invitation-pane">
-<h3>特邀角色 <span>{{invite.length}} 位</span></h3>
-<div class="cast-list">
-{{each invite c}}<div class="cast-member" data-kind="invite" data-element="{{c.elemClass}}"><img src="{{c.face}}" alt=""><div class="cast-copy"><strong>{{c.name}}</strong><div class="cast-meta"><span class="element-word {{c.elemClass}}">{{c.elemName}}</span><span>{{c.star}}★</span></div></div></div>{{/each}}
-</div>
-</section>
-</div>
-</section>
+<div class="sheet-body">
+  <div class="playbill-grid {{if !monsters || !monsters.length}}single-col{{/if}}">
+    <div class="playbill-main">
+      <section class="chapter opening-chapter">
+        <div class="stage-label"><h2>开幕角色</h2><span>{{opening.length}} 位</span></div>
+        <div class="opening-grid">
+          {{each opening c}}
+          <article class="spotlight-card" data-kind="opening" data-star="{{c.star || 5}}" data-element="{{c.elemClass}}">
+            <div class="spotlight-top"><img src="{{c.face}}" alt=""><i class="el-dot {{c.elemClass}}">{{c.elemName}}</i></div>
+            <div class="spotlight-foot"><strong>{{c.name}}</strong><span>{{c.star}}★</span></div>
+          </article>
+          {{/each}}
+          {{if !opening || !opening.length}}<p class="empty-inline">暂无开幕角色</p>{{/if}}
+        </div>
+      </section>
 
-{{if monsters && monsters.length}}
-<section class="chapter encounter-chapter">
-<div class="chapter-heading"><h2>关卡索引</h2><span class="chapter-caption">关键关卡怪物</span></div>
-<div class="encounter-index">
-{{each monsters m}}<div class="encounter"><b class="encounter-stage">{{m.stage}}</b><p>{{m.names.join(' / ')}}</p></div>{{/each}}
-</div>
-</section>
-{{/if}}
+      <section class="chapter invite-chapter">
+        <div class="stage-label"><h2>特邀角色</h2><span>{{invite.length}} 位</span></div>
+        <div class="invite-grid">
+          {{each invite c}}
+          <div class="cast-member" data-kind="invite" data-element="{{c.elemClass}}">
+            <img src="{{c.face}}" alt="">
+            <div class="cast-copy">
+              <strong>{{c.name}}</strong>
+              <div class="cast-meta"><span class="element-word {{c.elemClass}}">{{c.elemName}}</span><span>{{c.star}}★</span></div>
+            </div>
+          </div>
+          {{/each}}
+          {{if !invite || !invite.length}}<p class="empty-inline">暂无特邀角色</p>{{/if}}
+        </div>
+      </section>
 
-<section class="chapter roster-chapter">
-<div class="chapter-heading"><h2>{{if filterApplied}}拥有的可用角色{{else}}当期可用名册{{/if}}</h2><span class="roster-total">{{available.length}} <small>位</small></span></div>
-<p class="roster-description">{{if filterApplied}}按元素归类，展示当前账号的可用角色{{else}}包含限制元素及特邀角色{{/if}}</p>
-{{if ckMissing}}<p class="notice">未读取到{{if queryUser}} {{queryUser}} {{/if}}的角色数据，当前展示当期全部可用角色。发送 <b>#扫码登录</b> 绑定后只看自己拥有的角色。</p>{{/if}}
-{{set rosterOrder = elements.concat(['pyro', 'hydro', 'dendro', 'electro', 'cryo', 'anemo', 'geo']).filter(function(el, i, all) { return all.indexOf(el) === i; }).concat(['other'])}}
-{{each rosterOrder el}}
-{{set members = available.filter(function(c) { return el === 'other' ? !elementNames[c.elemClass] : c.elemClass === el; })}}
-{{if members.length}}
-<section class="element-section" data-element="{{el}}">
-<div class="element-heading"><b class="element-word {{el}}">{{elementNames[el] || '其他'}}</b><span>{{members.length}} 位</span></div>
-<div class="roster-list">
-{{each members c}}<div class="roster-member" data-element="{{c.elemClass}}"><img src="{{c.face}}" alt=""><span>{{c.name}}</span>{{if el === 'other'}}<small>{{c.elemName}}</small>{{/if}}</div>{{/each}}
-</div>
-</section>
-{{/if}}
-{{/each}}
-{{if !available.length}}<p class="empty-state">暂无符合条件的角色</p>{{/if}}
-</section>
+      <section class="chapter roster-chapter">
+        <div class="stage-label"><h2>{{if filterApplied}}已拥有的可用角色{{else}}当期可用角色{{/if}}</h2><span class="roster-total">{{available.length}} 位</span></div>
+        {{if ckMissing}}<p class="notice">未读取到{{if queryUser}} {{queryUser}} {{/if}}的角色数据，当前展示当期全部可用角色。发送 <b>#扫码登录</b> 绑定后可筛选已拥有角色。</p>{{/if}}
+        {{set rosterOrder = elements.concat(['pyro', 'hydro', 'dendro', 'electro', 'cryo', 'anemo', 'geo']).filter(function(el, i, all) { return all.indexOf(el) === i; }).concat(['other'])}}
+        <div class="roster-matrix">
+        {{each rosterOrder el}}
+        {{set members = available.filter(function(c) { return el === 'other' ? !elementNames[c.elemClass] : c.elemClass === el; })}}
+        {{if members.length}}
+        <section class="element-section" data-element="{{el}}">
+          <div class="element-heading"><b class="element-badge {{el}}">{{elementNames[el] || '其他'}}</b><span>{{members.length}}</span></div>
+          <div class="roster-list">
+            {{each members c}}<div class="roster-member" data-element="{{c.elemClass}}"><img src="{{c.face}}" alt=""><span>{{c.name}}</span>{{if el === 'other'}}<small>{{c.elemName}}</small>{{/if}}</div>{{/each}}
+          </div>
+        </section>
+        {{/if}}
+        {{/each}}
+        </div>
+        {{if !available.length}}<p class="empty-state">暂无符合条件的角色</p>{{/if}}
+      </section>
+    </div>
 
-<footer class="colophon"><div><span>数据来源 Alioth.wiki</span><span>v{{version}}</span><span>获取时间 {{generatedAt}}</span></div><b>小火花</b></footer>
+    {{if monsters && monsters.length}}
+    <aside class="chapter encounter-chapter">
+      <div class="timeline-head">
+        <h2>关键关卡怪物</h2>
+        <span>{{monsters.length}} 幕</span>
+      </div>
+      <div class="encounter-timeline">
+        {{each monsters m}}
+        <article class="encounter">
+          <div class="timeline-node" aria-hidden="true"></div>
+          <div class="encounter-card">
+            <b class="encounter-stage">{{m.stage}}</b>
+            <p>{{m.names.join(' / ')}}</p>
+          </div>
+        </article>
+        {{/each}}
+      </div>
+    </aside>
+    {{/if}}
+  </div>
+
+  <footer class="colophon"><div><span>Alioth.wiki</span><span>v{{version}}</span><span>{{generatedAt}}</span></div><b>小火花</b></footer>
+</div>
 </main>
 </div>
 </body>

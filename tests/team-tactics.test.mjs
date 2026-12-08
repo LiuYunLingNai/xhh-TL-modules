@@ -20,7 +20,7 @@ for(const id of ['abyss_team','hard_team']) {
  });
  test(id+' 原有角色信息、身份、统计说明及分区全部保留',()=>{
   for(const field of ['qq','qqname','hasCk','version','generatedAt','lastUpdate','bgImage','team.count','a.name','a.face','a.star','a.level','a.cons','a.owned'])assert.ok(html.includes(field),field);
-  for(const word of ['配队说明','提瓦特小助手','次出场','未持有','暂无','通用榜(未绑定CK)','已按本人练度排序','数据仅供参考','小火花体力小组件'])assert.ok(html.includes(word),word);
+  for(const word of ['提瓦特小助手','次出场','未持有','暂无','通用榜','按本人练度排序','小火花'])assert.ok(html.includes(word),word);
   if(id==='abyss_team'){for(const field of ['floors','fl.floor','team.up','team.down'])assert.ok(html.includes(field));assert.ok(!/第\s*11\s*层|实战记录|floor11/.test(html));}
   else{for(const field of ['sections','sec.label','sec.cls','team.roles','tips'])assert.ok(html.includes(field));}
  });

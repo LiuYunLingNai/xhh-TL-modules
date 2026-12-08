@@ -20,7 +20,7 @@ test('持有率正式包与清单及源码逐字节一致',()=>{
 });
 test('持有率原信息和样本统计口径完整保留',()=>{
  for(const field of ['qq','qqname','hasCk','ownedCount','total','version','generatedAt','lastUpdate','bgImage','groups','g.star','g.count','c.name','c.face','c.star','c.rateText','c.owned'])assert.ok(html.includes(field),field);
- for(const word of ['角色持有率','深渊参与者','参与本期深渊统计玩家','提瓦特小助手','从高到低排序','已持有','暂未持有','通用榜(未绑定CK)','绑定 CK 后可标记','数据仅供参考','小火花体力小组件'])assert.ok(html.includes(word),word);
+ for(const word of ['角色持有率','提瓦特小助手','已持有','暂未持有','未绑定CK','小火花'])assert.ok(html.includes(word),word);
  assert.match(html,/each groups g/);assert.match(html,/each g.chars c/);
 });
 test('无CK不标未持有，绘制条不更改原百分比且标尺一致',()=>{

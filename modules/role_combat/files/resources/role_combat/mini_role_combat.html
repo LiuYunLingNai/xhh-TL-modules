@@ -1,37 +1,83 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><link rel="stylesheet" href="{{ppath}}role_combat/mini_role_combat.css?v=20261122-combat-journal"><style>html { font-size: {{scalePx}}px; }</style></head>
+<head><meta charset="utf-8"><title>小幻想</title><link rel="stylesheet" href="{{ppath}}role_combat/mini_role_combat.css?v=20261208-ticket"><style>html { font-size: {{scalePx}}px; }</style></head>
 <body class="theme-{{theme}}">
 <div class="stage" id="container" {{if bgImage}}style="background-image: url('{{bgImage}}');"{{/if}}>
 <main class="journal">
-<div class="anime-ribbon"></div><span class="anime-corner tl" aria-hidden="true"></span><span class="anime-corner tr" aria-hidden="true"></span><span class="anime-corner bl" aria-hidden="true"></span><span class="anime-corner br" aria-hidden="true"></span>
-<svg class="anime-deco" viewBox="0 0 320 185" fill="none" aria-hidden="true"><circle cx="272" cy="24" r="128" stroke="currentColor" stroke-opacity="0.12" stroke-width="1.5" stroke-dasharray="6 6"/><circle cx="272" cy="24" r="86" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.2"/><path d="M174 38 L178 48 L188 52 L178 56 L174 66 L170 56 L160 52 L170 48 Z" fill="currentColor" fill-opacity="0.34"/><path d="M132 18 L134 23 L139 25 L134 27 L132 32 L130 27 L125 25 L130 23 Z" fill="#f0a83e" fill-opacity="0.45"/></svg>
-<header class="masthead">
-<div class="brand-line"><span>小火花 <i>/</i> 原神通关手册</span><span>幻想真境剧诗 · 关键关卡</span></div>
-<div class="cover"><div><p class="eyebrow">IMAGINARIUM THEATER / BATTLE JOURNAL</p><h1>小幻想 · 通关记录</h1><p class="subtitle">{{periodText}} · {{month}}月 · {{difficulty}}难度</p></div>
-<div class="account"><img class="account-avatar" src="https://q1.qlogo.cn/g?b=qq&s=640&nk={{qq}}" alt=""><div class="account-copy"><strong class="account-name">{{qqname}}</strong><span class="account-uid">UID {{uid}}</span><span class="account-status">个人关键关卡速览</span></div></div></div>
-<div class="summary"><div><span>关键关卡</span><b>{{stageCount}}<small> 关</small></b></div><div><span>星章 / 圣牌</span><b>{{medal}}<small> / {{medalTotal}}</small></b></div><div><span>总耗时</span><b>{{totalTime}}<small> 秒</small></b></div><div><span>幻剧之花</span><b>{{coin}}</b></div></div>
-<div class="metadata"><span>获取 {{generatedAt}}</span><span>第 3 / 6 / 8 / 10 幕 + 圣牌</span><span>来源：米游社战报</span></div>
-{{if detailUnavailable}}<p class="data-notice">角色资料暂未完整刷新：保留战报及可用缓存，未取得的装备显示“—”。</p>{{/if}}
-</header>
-<section class="records"><div class="section-heading"><h2>关键关卡 · 通关角色</h2><span>阵容与讨伐目标，一关看齐</span></div>
-{{each stages s}}
-<section class="encounter {{s.kind}}" data-stage="{{s.key}}">
-<header class="encounter-head"><div class="encounter-title"><span class="medal {{if s.is_get_medal}}on{{else}}off{{/if}}">✦</span><h3>{{s.title}}</h3><span class="medal-status">{{if s.kind === 'tarot'}}{{if s.is_get_medal}}已获圣牌{{else}}未获圣牌{{/if}}{{else}}{{if s.is_get_medal}}已获星章{{else}}未获星章{{/if}}{{/if}}</span></div><div class="encounter-meta"><span class="finish-time">{{if s.finish_time}}通关 {{s.finish_time}}{{else}}通关时间 —{{/if}}</span>{{if !s.enemies || !s.enemies.length}}<span class="empty-enemies">讨伐目标：战报未提供</span>{{/if}}</div></header>
-<div class="encounter-body {{if !s.enemies || !s.enemies.length}}no-enemies{{/if}}"><div class="team">
-{{each s.avatars a}}
-<article class="actor" data-id="{{a.id}}" data-type="{{a.type}}">
-<div class="portrait">{{if a.face}}<img src="{{a.face}}" alt="">{{else}}<span class="portrait-placeholder">?</span>{{/if}}
-<span class="actor-badge">{{if a.typeLabel}}{{a.typeLabel}}{{else}}{{if a.cons != null}}{{a.cons}}命{{else}}命座 —{{/if}}{{/if}}</span></div>
-<strong class="actor-name">{{a.name}}</strong><div class="actor-meta"><span>Lv.{{a.level || '—'}}</span><span class="rarity star-{{a.star}}">{{a.star}}★</span></div>
-{{if !a.typeLabel && ((a.weapon && a.weapon.img) || (a.artis && a.artis.imgs && a.artis.imgs.length))}}<div class="equipment">{{if a.weapon && a.weapon.img}}<span class="gear-slot"><img src="{{a.weapon.img}}" alt=""></span>{{/if}}{{if a.artis && a.artis.imgs}}{{each a.artis.imgs image}}<span class="gear-slot"><img src="{{image}}" alt=""></span>{{/each}}{{/if}}</div>{{/if}}
-{{if a.type === 1 && a.detailSource === 'cached'}}<span class="detail-source">含本地缓存</span>{{/if}}
-</article>
-{{/each}}
-{{if !s.avatars || !s.avatars.length}}<p class="empty">无角色数据</p>{{/if}}
-</div>{{if s.enemies && s.enemies.length}}<aside class="enemies"><h4>讨伐目标</h4><div class="enemy-list">{{each s.enemies en}}<div class="enemy-item">{{if en.icon}}<img class="enemy-icon" src="{{en.icon}}" alt="">{{/if}}<div class="enemy-copy"><strong>{{en.name}}</strong>{{if en.level}}<span>Lv.{{en.level}}</span>{{/if}}</div></div>{{/each}}{{if !s.enemies || !s.enemies.length}}<p class="empty">—</p>{{/if}}</div></aside>{{/if}}</div>
-</section>
-{{/each}}
-</section>
-<footer class="colophon"><p>仅展示第 3/6/8/10 幕 + 圣牌 · 武器 / 圣遗物</p><p>试用 / 助演不套用自有角色装备；装备为现有资料或缓存，并非通关时快照。</p><span>小火花体力小组件 · 小剧诗 / 小幻想</span></footer>
+<div class="anime-ribbon"></div>
+
+<aside class="ticket-stub">
+  <div class="stub-head">
+    <span class="stub-kicker">IMAGINARIUM THEATER</span>
+    <h1>小幻想</h1>
+    <span class="period-pill">{{periodText}} · {{month}}月 · {{difficulty}}</span>
+  </div>
+
+  <div class="account">
+    <img class="account-avatar" src="https://q1.qlogo.cn/g?b=qq&s=640&nk={{qq}}" alt="">
+    <div class="account-copy">
+      <strong class="account-name">{{qqname}}</strong>
+      <span class="account-uid">UID {{uid}}</span>
+    </div>
+  </div>
+
+  <div class="summary">
+    <div class="kpi-hero"><span>星章 / 圣牌</span><b>{{medal}}<small>/{{medalTotal}}</small></b></div>
+    <div class="kpi-row">
+      <div><span>关键关卡</span><b>{{stageCount}}<small>关</small></b></div>
+      <div><span>总耗时</span><b>{{totalTime}}<small>s</small></b></div>
+    </div>
+    <div class="kpi-flower"><span>幻剧之花</span><b>{{coin}}</b></div>
+  </div>
+  {{if detailUnavailable}}<p class="data-notice">角色资料暂未完整刷新：保留战报及可用缓存，未取得的装备显示“-”。</p>{{/if}}
+</aside>
+
+<div class="ticket-seam" aria-hidden="true"></div>
+
+<div class="sheet-body">
+  <section class="records">
+  {{each stages s}}
+  <section class="encounter {{s.kind}}" data-stage="{{s.key}}">
+    <header class="encounter-head">
+      <div class="encounter-title">
+        <span class="medal {{if s.is_get_medal}}on{{else}}off{{/if}}" aria-hidden="true"><svg viewBox="0 0 18 18" fill="currentColor"><path d="M9 1.5 L11.1 6.3 L16.2 6.8 L12.3 10.2 L13.5 15.2 L9 12.6 L4.5 15.2 L5.7 10.2 L1.8 6.8 L6.9 6.3 Z"/></svg></span>
+        <h2>{{s.title}}</h2>
+        <span class="medal-status">{{if s.kind === 'tarot'}}{{if s.is_get_medal}}已获圣牌{{else}}未获圣牌{{/if}}{{else}}{{if s.is_get_medal}}已获星章{{else}}未获星章{{/if}}{{/if}}</span>
+      </div>
+      <div class="encounter-meta">
+        <span class="finish-time">{{if s.finish_time}}{{s.finish_time}}{{else}}-{{/if}}</span>
+        {{if !s.enemies || !s.enemies.length}}<span class="empty-enemies">讨伐目标：战报未提供</span>{{/if}}
+      </div>
+    </header>
+
+    {{if s.enemies && s.enemies.length}}
+    <div class="enemy-strip">
+      <span class="enemy-tag">讨伐目标</span>
+      <div class="enemy-list">{{each s.enemies en}}<div class="enemy-item">{{if en.icon}}<img class="enemy-icon" src="{{en.icon}}" alt="">{{/if}}<strong>{{en.name}}</strong>{{if en.level}}<span>Lv.{{en.level}}</span>{{/if}}</div>{{/each}}</div>
+    </div>
+    {{/if}}
+
+    <div class="team">
+    {{each s.avatars a}}
+    <article class="actor" data-id="{{a.id}}" data-type="{{a.type}}" data-star="{{a.star || 5}}">
+      <div class="actor-card-top">
+        <div class="portrait">{{if a.face}}<img src="{{a.face}}" alt="">{{else}}<span class="portrait-placeholder">?</span>{{/if}}
+        <span class="actor-badge">{{if a.typeLabel}}{{a.typeLabel}}{{else}}{{if a.cons != null}}{{a.cons}}命{{else}}-{{/if}}{{/if}}</span></div>
+      </div>
+      <div class="actor-plate">
+        <strong class="actor-name">{{a.name}}</strong>
+        <div class="actor-meta"><span>Lv.{{a.level || '-'}}</span><span class="rarity star-{{a.star}}">{{a.star}}★</span></div>
+        {{if !a.typeLabel && ((a.weapon && a.weapon.img) || (a.artis && a.artis.imgs && a.artis.imgs.length))}}<div class="equipment">{{if a.weapon && a.weapon.img}}<span class="gear-slot"><img src="{{a.weapon.img}}" alt=""></span>{{/if}}{{if a.artis && a.artis.imgs}}{{each a.artis.imgs image}}<span class="gear-slot"><img src="{{image}}" alt=""></span>{{/each}}{{/if}}</div>{{/if}}
+        {{if a.type === 1 && a.detailSource === 'cached'}}<span class="detail-source">缓存</span>{{/if}}
+      </div>
+    </article>
+    {{/each}}
+    {{if !s.avatars || !s.avatars.length}}<p class="empty">无角色数据</p>{{/if}}
+    </div>
+  </section>
+  {{/each}}
+  {{if !stages || !stages.length}}<p class="empty">暂无本期小幻想关键关卡战报</p>{{/if}}
+  </section>
+  <footer class="colophon"><span>米游社战报 · 装备取自现有面板/缓存 · {{generatedAt}}</span><b>小火花</b></footer>
+</div>
 </main></div></body></html>

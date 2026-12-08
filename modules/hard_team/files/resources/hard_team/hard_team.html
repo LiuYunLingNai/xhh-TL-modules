@@ -1,35 +1,70 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><link rel="stylesheet" href="{{ppath}}hard_team/hard_team.css?v=20261122-account-identity"><style>html { font-size: {{scalePx}}px; }</style></head>
+<head><meta charset="utf-8"><title>危战配队</title><link rel="stylesheet" href="{{ppath}}hard_team/hard_team.css?v=20261208-triptych"><style>html { font-size: {{scalePx}}px; }</style></head>
 <body class="theme-{{theme}}">
 <div class="stage" id="container" {{if bgImage}}style="background-image: url('{{bgImage}}');"{{/if}}>
 <main class="manual">
-<div class="anime-ribbon"></div><span class="anime-corner tl" aria-hidden="true"></span><span class="anime-corner tr" aria-hidden="true"></span><span class="anime-corner bl" aria-hidden="true"></span><span class="anime-corner br" aria-hidden="true"></span>
-<svg class="anime-deco" viewBox="0 0 330 185" fill="none" aria-hidden="true"><circle cx="280" cy="24" r="130" stroke="currentColor" stroke-opacity="0.12" stroke-width="1.5" stroke-dasharray="6 6"/><circle cx="280" cy="24" r="88" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.2"/><path d="M180 38 L184 48 L194 52 L184 56 L180 66 L176 56 L166 52 L176 48 Z" fill="currentColor" fill-opacity="0.32"/><path d="M136 18 L138 23 L143 25 L138 27 L136 32 L134 27 L129 25 L134 23 Z" fill="#f0a83e" fill-opacity="0.45"/></svg>
-<header class="masthead"><div class="brand-line"><span>小火花 <i>/</i> 原神配队手册</span><span>幽境危战 · 出场配队建议</span></div>
-<div class="cover"><div><p class="eyebrow">STYGIAN ONSLAUGHT / TEAM TACTICS</p><h1>危战配队</h1><p class="subtitle">三关强敌，逐区选队</p></div><div class="account"><img class="account-avatar" src="https://q1.qlogo.cn/g?b=qq&s=640&nk={{qq}}" alt=""><div><strong class="account-name">{{qqname}}</strong><span class="account-uid">UID {{uid || '未绑定'}}</span><span class="account-status">{{if hasCk}}已按本人练度排序{{else}}通用榜(未绑定CK){{/if}}</span></div></div></div>
-<div class="metadata">{{if version}}<span class="version">版本 {{version}}</span>{{/if}}<span>获取 {{generatedAt}}</span>{{if lastUpdate}}<span>更新 {{lastUpdate}}</span>{{/if}}<span class="source">提瓦特小助手</span></div>
+<div class="anime-ribbon"></div>
+
+<header class="masthead">
+  <div class="cover">
+    <div class="cover-main">
+      <div class="title-row">
+        <h1>危战配队</h1>
+        {{if version}}<span class="ver-pill">v{{version}}</span>{{/if}}
+        <span class="sort-pill">{{if hasCk}}按本人练度排序{{else}}通用榜 · 发送 #扫码登录 同步练度{{/if}}</span>
+      </div>
+      <div class="sub-row">
+        <span class="meta-chip">{{if lastUpdate}}更新 {{lastUpdate}} · {{/if}}幽境危战 · 提瓦特小助手</span>
+        {{if tips}}<span class="tip-inline">◆ {{tips}}</span>{{/if}}
+      </div>
+    </div>
+    <div class="account">
+      <img class="account-avatar" src="https://q1.qlogo.cn/g?b=qq&s=640&nk={{qq}}" alt="">
+      <div><strong class="account-name">{{qqname}}</strong><span class="account-uid">UID {{uid || '未绑定'}}</span></div>
+    </div>
+  </div>
 </header>
-<section class="guide"><div class="guide-heading"><h2>配队说明</h2><span>4 人完整队 · 数据仅供参考</span></div><ul><li>数据来自<strong>提瓦特小助手</strong>，为其用户自主上传的幽境危战挑战记录统计</li>
-<li>危战分<strong>上 / 中 / 下</strong>三关强敌，各关列出高频完整 4 人队，按出场热度{{if hasCk}}结合<strong>你的练度</strong>{{/if}}排序</li>
-<li>灰显角色代表你<strong>暂未持有</strong>，配队<strong>仅供参考</strong>，可按练度灵活调整</li>
-{{if tips}}<li>{{tips}}</li>{{/if}}</ul></section>
-{{each sections sec}}
-<section class="tactics area-tactics area-{{sec.cls}}" data-area="{{sec.cls}}">
-<header class="tactics-heading"><div class="section-title"><span class="area-marker {{sec.cls}}"></span><div><h2>{{sec.label}}</h2><p>完整四人阵容</p></div></div><span class="top-count">推荐配队 <b>Top {{sec.teams.length}}</b></span></header>
-<div class="single-list">
-{{each sec.teams team idx}}
-<div class="single-row" data-team="{{idx + 1}}"><div class="single-caption"><span class="rank-label">配队 {{idx + 1}}</span><span class="appearance"><b>{{team.count}}</b> 次出场</span></div>
-<div class="party">{{each team.roles a}}<div class="role {{if a.owned}}owned{{else}}unowned{{/if}}" data-star="{{a.star}}" data-owned="{{a.owned}}">
-<div class="role-portrait">{{if a.face}}<img src="{{a.face}}" alt="">{{else}}<span class="portrait-placeholder">?</span>{{/if}}{{if a.owned}}<span class="constellation">{{a.cons}}命</span>{{else}}<span class="unowned-mark">暂无</span>{{/if}}</div>
-<strong class="role-name">{{a.name}}</strong><div class="role-detail"><span class="role-level">{{if a.owned}}Lv.{{a.level}}{{else}}未持有{{/if}}</span><span class="rarity rarity-{{a.star}}">{{a.star}}★</span></div>
-</div>{{/each}}</div>
+
+<div class="sheet-body">
+  <div class="fronts-grid">
+  {{each sections sec sIdx}}
+  <section class="tactics area-tactics area-{{sec.cls}}" data-area="{{sec.cls}}">
+    <header class="banner-crest">
+      <span class="front-num">0{{sIdx + 1}}</span>
+      <div class="crest-copy">
+        <h2>{{sec.label}}</h2>
+        <span class="top-count">Top <b>{{sec.teams.length}}</b></span>
+      </div>
+    </header>
+
+    <div class="single-list">
+    {{each sec.teams team idx}}
+    <article class="single-row {{if idx === 0}}squad-top{{/if}}" data-team="{{idx + 1}}">
+      <div class="single-caption">
+        <span class="rank-label">{{if idx === 0}}★ #1{{else}}#{{idx + 1}}{{/if}}</span>
+        <span class="appearance"><b>{{team.count}}</b> 次出场</span>
+      </div>
+      <div class="party">
+      {{each team.roles a}}
+      <div class="role {{if a.owned}}owned{{else}}unowned{{/if}}" data-star="{{a.star}}" data-owned="{{a.owned}}">
+        <div class="role-portrait">{{if a.face}}<img src="{{a.face}}" alt="">{{else}}<span class="portrait-placeholder">?</span>{{/if}}{{if a.owned}}<span class="constellation">{{a.cons}}命</span>{{else}}<span class="unowned-mark">暂无</span>{{/if}}</div>
+        <div class="role-plate">
+          <strong class="role-name">{{a.name}}</strong>
+          <div class="role-detail"><span class="role-level">{{if a.owned}}Lv.{{a.level}}{{else}}未持有{{/if}}</span><span class="rarity rarity-{{a.star}}">{{a.star}}★</span></div>
+        </div>
+      </div>
+      {{/each}}
+      </div>
+    </article>
+    {{/each}}
+    </div>
+  </section>
+  {{/each}}
+  </div>
+  {{if !sections || !sections.length}}<p class="empty-state">暂无本期危战配队数据</p>{{/if}}
+  <footer class="colophon"><span>提瓦特小助手统计 · 灰显为暂未持有 · {{generatedAt}}</span><b>小火花</b></footer>
 </div>
-{{/each}}
-</div>
-</section>
-{{/each}}
-<footer class="colophon"><span>小火花体力小组件 · 危战配队 · 数据仅供参考</span><b>小火花</b></footer>
 </main>
 </div>
 </body>

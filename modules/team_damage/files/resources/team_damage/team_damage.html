@@ -1,7 +1,135 @@
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><link rel="stylesheet" href="{{ppath}}team_damage/team_damage.css?v=20261122-damage-manual"><style>html{font-size:{{scalePx}}px}</style></head><body class="theme-{{theme || 'light'}}"><div class="stage" id="container" {{if bgImage}}style="background-image:url('{{bgImage}}');"{{/if}}><main class="manual"><div class="anime-ribbon"></div><span class="anime-corner tl" aria-hidden="true"></span><span class="anime-corner tr" aria-hidden="true"></span><span class="anime-corner bl" aria-hidden="true"></span><span class="anime-corner br" aria-hidden="true"></span><svg class="anime-deco" viewBox="0 0 340 190" fill="none" aria-hidden="true"><circle cx="288" cy="24" r="134" stroke="currentColor" stroke-opacity="0.12" stroke-width="1.5" stroke-dasharray="6 6"/><circle cx="288" cy="24" r="90" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.2"/><path d="M186 38 L190 48 L200 52 L190 56 L186 66 L182 56 L172 52 L182 48 Z" fill="currentColor" fill-opacity="0.32"/><path d="M140 18 L142 23 L147 25 L142 27 L140 32 L138 27 L133 25 L138 23 Z" fill="#f0a83e" fill-opacity="0.45"/></svg><header><div class="brand-line"><span>小火花 / 原神算伤手册</span><span>提瓦特小助手 · 面板模拟</span></div><div class="cover"><div><p class="eyebrow">TEAM DAMAGE / ROTATION ANALYSIS</p><h1>队伍伤害</h1><p class="subtitle">看输出，也看配队与手法</p></div><div class="account"><img src="https://q1.qlogo.cn/g?b=qq&s=640&nk={{qq}}" alt=""><div><strong class="account-name">{{qqname}}</strong><span class="account-uid">UID {{uid}}</span></div></div></div><div class="summary"><div><small>伤害评级</small><strong>{{rank}}</strong></div><div><small>DPS</small><strong>{{dps}}</strong></div><div><small>输出轴长</small><strong>{{tm}}</strong></div><div><small>输出总伤</small><strong>{{total}}</strong></div></div><div class="metadata"><span>获取 {{generatedAt}}</span><span>{{rankTip}}</span><span>{{custom ? '自定义手法' : '小助手推荐手法'}}</span></div></header>
-<section class="panel output-panel"><div class="section-heading"><h2>输出构成</h2><span>占比、总伤与最高一击</span></div><div class="output-grid"><div class="pie-wrap"><div class="pie-chart" style="background:{{pie.gradient}};"><div class="pie-hole">输出<br>比例</div></div></div><div class="pie-legend">{{each pie.legend item}}<div><i style="background:{{item.color}}"></i><strong>{{item.name}}</strong><span>{{item.text}}</span><b>{{item.pct}}</b></div>{{/each}}{{each pie.labels label}}<span class="pie-label-data">{{label.name}} {{label.text}}</span>{{/each}}</div>{{if maxHit}}<div class="max-hit"><small>最高一击</small><strong>{{maxHit.value}}</strong><p>{{maxHit.time}}s · {{maxHit.action}}</p></div>{{/if}}</div></section>
-<section class="panel roster-panel"><div class="section-heading"><h2>队伍面板</h2><span>{{avatars.length}} 人 · 模拟使用的角色与装备</span></div><div class="damage-actors">{{each avatars a}}<article class="damage-actor"><div class="dmg-portrait"><img src="{{a.face}}" alt=""><span>C{{a.cons}}</span></div><strong class="dmg-name">{{a.name}}</strong><p class="dmg-level">Lv.{{a.level}} · {{a.star}}★{{if a.mods.length}} · 改装{{/if}}</p><div class="dmg-gear"><div>{{if a.weapon.icon}}<img src="{{a.weapon.icon}}" alt="">{{/if}}<span><small>武器</small><strong>{{a.weapon.name}}</strong><em>Lv.{{a.weapon.level}} · {{a.weapon.rarity}}★ · 精炼 {{a.weapon.affix}}</em></span></div><div class="sets">{{each a.sets suit}}<div>{{if suit.icon}}<img src="{{suit.icon}}" alt="">{{/if}}<span>{{suit.name}} {{suit.num}} 件</span></div>{{/each}}</div></div><div class="dmg-props"><div><b>{{a.cp}}%</b><small>暴击率</small></div><div><b>{{a.cd}}%</b><small>暴击伤害</small></div><div><b>{{a.keyValue}}</b><small>{{a.keyProp}}</small></div><div><b>{{a.recharge.pct}}</b><small>充能达成</small></div><div><b>{{a.recharge.same}}</b><small>同色球</small></div><div><b>{{a.recharge.diff}}</b><small>异色球</small></div>{{if a.recharge.none}}<div><b>{{a.recharge.none}}</b><small>无色球</small></div>{{/if}}</div><div class="dmg-skills">{{each a.skills skill idx}}<div>{{if skill.icon}}<img src="{{skill.icon}}" alt="">{{/if}}<span>{{idx===0?'普攻':idx===1?'战技':'爆发'}}</span><b class="{{skill.style}}">{{skill.level}}</b></div>{{/each}}</div>{{if a.mods.length}}<div class="role-mods">{{each a.mods m}}<span>{{m}}</span>{{/each}}</div>{{/if}}</article>{{/each}}</div></section>
-<section class="panel"><div class="section-heading"><h2>操作手法</h2><span>{{custom ? '自定义手法' : '小助手推荐手法'}}</span></div><div class="rotation">{{each actions action idx}}<div><small>{{idx+1}}</small><span>{{action}}</span></div>{{/each}}</div>{{if rankTip}}<p class="rank-tip">{{rankTip}}</p>{{/if}}</section>
-{{if modSummary.length}}<section class="panel"><div class="section-heading"><h2>换装模拟</h2></div><p class="muted">替换套装 / 武器被动 / 命座 / 天赋后重算；圣遗物词条沿用原面板，结果为估算</p><ul class="text-list">{{each modSummary line}}<li>{{line}}</li>{{/each}}</ul></section>{{/if}}
-<section class="panel"><div class="section-heading"><h2>Buff 情况</h2><span>按手法时间轴触发的增益</span></div><div class="buff-table"><div class="table-head"><span>时间</span><span>增益</span><span>效果</span></div>{{each buffs item}}<div><span>{{item[0]}}s</span><strong>{{item[1]}}</strong><p>{{item[2]}}</p></div>{{/each}}{{if !buffs.length}}<p class="empty">暂无增益记录</p>{{/if}}</div></section>
-{{if detail}}<section class="panel"><div class="section-heading"><h2>伤害明细</h2><span>暴击 / 不暴击 / 期望</span></div>{{if damagesCut}}<p class="muted">条数过多，后 {{damagesCut}} 条未展示</p>{{/if}}<div class="damage-table"><div class="table-head"><span>时间</span><span>动作</span><span>暴击</span><span>不暴击</span><span>期望</span></div>{{each damages row}}<div><span>{{row[0]}}s</span><strong>{{row[1]}}</strong><span>{{row[2]}}</span><span>{{row[3]}}</span><span>{{row[4]}}</span></div>{{/each}}</div></section>{{/if}}<footer class="footer"><p>结果由提瓦特小助手计算，面板来自喵喵缓存；原始数值、时间轴与统计口径不变。</p><span>xhh-TL × 提瓦特小助手 · {{qqname}} · {{generatedAt}}</span></footer></main></div></body></html>
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>队伍伤害</title><link rel="stylesheet" href="{{ppath}}team_damage/team_damage.css?v=20261208-cockpit"><style>html{font-size:{{scalePx}}px}</style></head><body class="theme-{{theme || 'light'}}"><div class="stage" id="container" {{if bgImage}}style="background-image:url('{{bgImage}}');"{{/if}}><main class="manual"><div class="anime-ribbon"></div>
+
+<header class="cockpit-hero">
+  <div class="hero-left">
+    <div class="hero-top-bar">
+      <div class="title-cluster">
+        <h1>队伍伤害</h1>
+        <span class="mode-pill">{{custom ? '自定义手法' : '推荐手法'}}</span>
+      </div>
+      <div class="account">
+        <img src="https://q1.qlogo.cn/g?b=qq&s=640&nk={{qq}}" alt="">
+        <div><strong class="account-name">{{qqname}}</strong><span class="account-uid">UID {{uid}}</span></div>
+      </div>
+    </div>
+
+    <div class="monument-row">
+      <div class="rank-stamp"><small>评级</small><strong>{{rank}}</strong></div>
+      <div class="dps-hero">
+        <small>队伍秒伤 · DPS</small>
+        <strong>{{dps}}</strong>
+        {{if rankTip}}<p>{{rankTip}}</p>{{/if}}
+      </div>
+    </div>
+
+    <div class="telemetry-strip">
+      <div><small>输出总伤</small><strong>{{total}}</strong></div>
+      <div><small>输出轴长</small><strong>{{tm}}</strong></div>
+      {{if maxHit}}<div class="max-hit-cell"><small>最高一击 · {{maxHit.time}}s</small><strong>{{maxHit.value}}</strong><em>{{maxHit.action}}</em></div>{{/if}}
+    </div>
+  </div>
+
+  <div class="hero-right">
+    <div class="pie-head"><h2>输出占比</h2><span>4 人贡献分布</span></div>
+    <div class="output-grid">
+      <div class="pie-wrap">
+        <div class="pie-chart" style="background:{{pie.gradient}};">
+          <div class="pie-hole"><small>总伤</small><b>{{total}}</b></div>
+        </div>
+      </div>
+      <div class="pie-legend">
+        {{each pie.legend item}}
+        <div class="legend-item">
+          <i style="background:{{item.color}}"></i>
+          <strong>{{item.name}}</strong>
+          <span>{{item.text}}</span>
+          <b>{{item.pct}}</b>
+        </div>
+        {{/each}}
+        {{each pie.labels label}}<span class="pie-label-data">{{label.name}} {{label.text}}</span>{{/each}}
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="sheet-body">
+  <section class="panel roster-panel">
+    <div class="section-heading"><h2>队伍面板</h2><span>{{avatars.length}} 人出战</span></div>
+    <div class="damage-actors">
+    {{each avatars a}}
+    {{set leg = pie.legend.filter(function(x) { return x.name === a.name; })[0] || null}}
+    {{set isCarry = leg && pie.legend[0] && leg.name === pie.legend[0].name}}
+    <article class="damage-actor {{if isCarry}}is-carry{{/if}}" data-star="{{a.star || 5}}">
+      {{if leg}}<div class="actor-share"><i style="background:{{leg.color}}"></i><span>{{leg.pct}}</span></div>{{/if}}
+      <div class="dmg-card-top">
+        <div class="dmg-portrait"><img src="{{a.face}}" alt=""><span>{{a.cons}}命</span></div>
+      </div>
+      <div class="dmg-card-body">
+        <strong class="dmg-name">{{a.name}}</strong>
+        <p class="dmg-level">Lv.{{a.level}} · <span class="dmg-star">{{a.star}}★</span>{{if a.mods.length}} · 改装{{/if}}</p>
+        <div class="dmg-gear">
+          <div>{{if a.weapon.icon}}<img src="{{a.weapon.icon}}" alt="">{{/if}}<span><small>武器</small><strong>{{a.weapon.name}}</strong><em>Lv.{{a.weapon.level}} · {{a.weapon.rarity}}★ · 精炼 {{a.weapon.affix}}</em></span></div>
+          <div class="sets">{{each a.sets suit}}<div>{{if suit.icon}}<img src="{{suit.icon}}" alt="">{{/if}}<span>{{suit.name}} {{suit.num}} 件</span></div>{{/each}}</div>
+        </div>
+        <div class="dmg-props">
+          <div><b>{{a.cp}}%</b><small>暴击率</small></div>
+          <div><b>{{a.cd}}%</b><small>暴击伤害</small></div>
+          <div><b>{{a.keyValue}}</b><small>{{a.keyProp}}</small></div>
+          <div><b>{{a.recharge.pct}}</b><small>充能达成</small></div>
+          <div><b>{{a.recharge.same}}</b><small>同色球</small></div>
+          <div><b>{{a.recharge.diff}}</b><small>异色球</small></div>
+          {{if a.recharge.none}}<div><b>{{a.recharge.none}}</b><small>无色球</small></div>{{/if}}
+        </div>
+        <div class="dmg-skills">{{each a.skills skill idx}}<div>{{if skill.icon}}<img src="{{skill.icon}}" alt="">{{/if}}<span>{{idx===0?'普攻':idx===1?'战技':'爆发'}}</span><b class="{{skill.style}}">{{skill.level}}</b></div>{{/each}}</div>
+        {{if a.mods.length}}<div class="role-mods">{{each a.mods m}}<span>{{m}}</span>{{/each}}</div>{{/if}}
+      </div>
+    </article>
+    {{/each}}
+    {{if !avatars || !avatars.length}}<p class="empty">暂无角色面板数据</p>{{/if}}
+    </div>
+  </section>
+
+  <div class="combat-split {{if !detail}}single-split{{/if}}">
+    <aside class="combat-rail">
+      <section class="panel">
+        <div class="section-heading"><h2>操作手法</h2><span>{{custom ? '自定义手法' : '推荐手法'}}</span></div>
+        <div class="rotation-timeline">
+          {{each actions action idx}}
+          <div class="rot-step"><small>0{{idx+1}}</small><span>{{action}}</span></div>
+          {{/each}}
+        </div>
+      </section>
+
+      {{if modSummary.length}}
+      <section class="panel">
+        <div class="section-heading"><h2>换装模拟</h2></div>
+        <ul class="text-list">{{each modSummary line}}<li>{{line}}</li>{{/each}}</ul>
+      </section>
+      {{/if}}
+
+      <section class="panel">
+        <div class="section-heading"><h2>Buff 情况</h2></div>
+        <div class="buff-stack">
+          {{each buffs item}}
+          <div class="buff-item"><span class="buff-time">{{item[0]}}s</span><div><strong>{{item[1]}}</strong><p>{{item[2]}}</p></div></div>
+          {{/each}}
+          {{if !buffs.length}}<p class="empty">暂无增益记录</p>{{/if}}
+        </div>
+      </section>
+    </aside>
+
+    {{if detail}}
+    <section class="panel log-panel">
+      <div class="section-heading"><h2>伤害明细</h2><span>暴击 / 不暴击 / 期望</span></div>
+      {{if damagesCut}}<p class="muted">后 {{damagesCut}} 条已省略</p>{{/if}}
+      <div class="damage-table">
+        <div class="table-head"><span>时间</span><span>动作</span><span>暴击</span><span>不暴击</span><span>期望</span></div>
+        {{each damages row}}<div><span>{{row[0]}}s</span><strong>{{row[1]}}</strong><span>{{row[2]}}</span><span>{{row[3]}}</span><span>{{row[4]}}</span></div>{{/each}}
+      </div>
+    </section>
+    {{/if}}
+  </div>
+
+  <footer class="footer"><span>提瓦特小助手计算 · 喵喵面板 · 发送 #队伍伤害帮助 查看用法 · {{qqname}} · {{generatedAt}}</span><b>小火花</b></footer>
+</div>
+</main></div></body></html>

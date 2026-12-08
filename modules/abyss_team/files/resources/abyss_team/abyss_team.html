@@ -1,41 +1,109 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><link rel="stylesheet" href="{{ppath}}abyss_team/abyss_team.css?v=20261122-account-identity"><style>html { font-size: {{scalePx}}px; }</style></head>
+<head><meta charset="utf-8"><title>深渊配队</title><link rel="stylesheet" href="{{ppath}}abyss_team/abyss_team.css?v=20261208-podium"><style>html { font-size: {{scalePx}}px; }</style></head>
 <body class="theme-{{theme}}">
 <div class="stage" id="container" {{if bgImage}}style="background-image: url('{{bgImage}}');"{{/if}}>
 <main class="manual">
-<div class="anime-ribbon"></div><span class="anime-corner tl" aria-hidden="true"></span><span class="anime-corner tr" aria-hidden="true"></span><span class="anime-corner bl" aria-hidden="true"></span><span class="anime-corner br" aria-hidden="true"></span>
-<svg class="anime-deco" viewBox="0 0 330 185" fill="none" aria-hidden="true"><circle cx="280" cy="24" r="130" stroke="currentColor" stroke-opacity="0.12" stroke-width="1.5" stroke-dasharray="6 6"/><circle cx="280" cy="24" r="88" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.2"/><path d="M180 38 L184 48 L194 52 L184 56 L180 66 L176 56 L166 52 L176 48 Z" fill="currentColor" fill-opacity="0.32"/><path d="M136 18 L138 23 L143 25 L138 27 L136 32 L134 27 L129 25 L134 23 Z" fill="#f0a83e" fill-opacity="0.45"/></svg>
-<header class="masthead"><div class="brand-line"><span>小火花 <i>/</i> 原神配队手册</span><span>深境螺旋 · 出场配队建议</span></div>
-<div class="cover"><div><p class="eyebrow">SPIRAL ABYSS / TEAM TACTICS</p><h1>深渊配队</h1><p class="subtitle">上下半，一组看齐</p></div><div class="account"><img class="account-avatar" src="https://q1.qlogo.cn/g?b=qq&s=640&nk={{qq}}" alt=""><div><strong class="account-name">{{qqname}}</strong><span class="account-uid">UID {{uid || '未绑定'}}</span><span class="account-status">{{if hasCk}}已按本人练度排序{{else}}通用榜(未绑定CK){{/if}}</span></div></div></div>
-<div class="metadata">{{if version}}<span class="version">版本 {{version}}</span>{{/if}}<span>获取 {{generatedAt}}</span>{{if lastUpdate}}<span>更新 {{lastUpdate}}</span>{{/if}}<span class="source">提瓦特小助手</span></div>
+<div class="anime-ribbon"></div>
+
+<header class="masthead">
+  <svg class="spire-deco" viewBox="0 0 980 150" fill="none" aria-hidden="true">
+    <circle cx="490" cy="75" r="118" stroke="#f7dc88" stroke-opacity="0.16" stroke-width="1.3" stroke-dasharray="4 6"/>
+    <circle cx="490" cy="75" r="82" stroke="#76ccff" stroke-opacity="0.22" stroke-width="1.2"/>
+    <line x1="0" y1="75" x2="980" y2="75" stroke="#f7dc88" stroke-opacity="0.12" stroke-width="1.2"/>
+    <path d="M490 22 L495 36 L509 41 L495 46 L490 60 L485 46 L471 41 L485 36 Z" fill="#f7dc88" fill-opacity="0.82"/>
+  </svg>
+  <div class="cover">
+    <div class="cover-left">
+      <div class="title-row">
+        <h1>深渊配队</h1>
+        {{if version}}<span class="ver-pill">v{{version}}</span>{{/if}}
+      </div>
+      <div class="sub-row">
+        <span class="sort-pill">{{if hasCk}}按本人练度排序{{else}}通用榜 · 发送 #扫码登录 同步练度{{/if}}</span>
+        <span class="meta-chip">{{if lastUpdate}}更新 {{lastUpdate}} · {{/if}}提瓦特小助手</span>
+      </div>
+    </div>
+    <div class="account">
+      <img class="account-avatar" src="https://q1.qlogo.cn/g?b=qq&s=640&nk={{qq}}" alt="">
+      <div><strong class="account-name">{{qqname}}</strong><span class="account-uid">UID {{uid || '未绑定'}}</span></div>
+    </div>
+  </div>
 </header>
-<section class="guide"><div class="guide-heading"><h2>配队说明</h2><span>4 + 4 双队 · 数据仅供参考</span></div><ul><li>数据来自<strong>提瓦特小助手</strong>，为其用户自主上传的深渊挑战记录统计</li>
-<li>已把上半 / 下半的高频半队两两拼成完整双队，按出场热度{{if hasCk}}结合<strong>你的练度</strong>{{/if}}排序</li>
-<li>灰显角色代表你<strong>暂未持有</strong>，配队<strong>仅供参考</strong>，可按练度灵活调整</li>
-<li>月初深渊刚刷新时样本较少，几天后数据更稳定</li></ul></section>
+
+<div class="sheet-body">
 {{each floors fl}}
 <section class="tactics floor-tactics" data-floor="{{fl.floor}}">
-<header class="tactics-heading"><div class="section-title"><b class="floor-number">{{fl.floor}}</b><div><h2>第 {{fl.floor}} 层</h2><p>上下半组合推荐</p></div></div><span class="top-count">推荐配队 <b>Top {{fl.teams.length}}</b></span></header>
-<div class="duo-head"><span>方案 / 出场</span><b class="side up">上半阵容</b><b class="side down">下半阵容</b></div>
-<div class="duo-list">
-{{each fl.teams team idx}}
-<div class="duo-row" data-team="{{idx + 1}}">
-<div class="rank"><span class="rank-label">配队 {{idx + 1}}</span><b>{{team.count}}</b><small>次出场</small></div>
-<div class="party" data-side="up">{{each team.up a}}<div class="role {{if a.owned}}owned{{else}}unowned{{/if}}" data-star="{{a.star}}" data-owned="{{a.owned}}">
-<div class="role-portrait">{{if a.face}}<img src="{{a.face}}" alt="">{{else}}<span class="portrait-placeholder">?</span>{{/if}}{{if a.owned}}<span class="constellation">{{a.cons}}命</span>{{else}}<span class="unowned-mark">暂无</span>{{/if}}</div>
-<strong class="role-name">{{a.name}}</strong><div class="role-detail"><span class="role-level">{{if a.owned}}Lv.{{a.level}}{{else}}未持有{{/if}}</span><span class="rarity rarity-{{a.star}}">{{a.star}}★</span></div>
-</div>{{/each}}</div>
-<div class="party second-party" data-side="down">{{each team.down a}}<div class="role {{if a.owned}}owned{{else}}unowned{{/if}}" data-star="{{a.star}}" data-owned="{{a.owned}}">
-<div class="role-portrait">{{if a.face}}<img src="{{a.face}}" alt="">{{else}}<span class="portrait-placeholder">?</span>{{/if}}{{if a.owned}}<span class="constellation">{{a.cons}}命</span>{{else}}<span class="unowned-mark">暂无</span>{{/if}}</div>
-<strong class="role-name">{{a.name}}</strong><div class="role-detail"><span class="role-level">{{if a.owned}}Lv.{{a.level}}{{else}}未持有{{/if}}</span><span class="rarity rarity-{{a.star}}">{{a.star}}★</span></div>
-</div>{{/each}}</div>
-</div>
-{{/each}}
-</div>
+  <header class="tactics-heading">
+    <div class="section-title">
+      <b class="floor-number"><span>{{fl.floor}}F</span></b>
+      <div>
+        <h2>深境螺旋 · 第 {{fl.floor}} 层</h2>
+        <span class="heading-sub">双半场出场排行</span>
+      </div>
+    </div>
+    <span class="top-count">Top <b>{{fl.teams.length}}</b></span>
+  </header>
+
+  <div class="duo-list">
+  {{each fl.teams team idx}}
+  {{if idx === 0}}
+  <article class="duo-row champion" data-team="1">
+    <div class="champion-banner">
+      <div class="champ-left">
+        <span class="champ-crown">★ #1</span>
+        <strong>榜首主力配队</strong>
+      </div>
+      <div class="champ-count"><b>{{team.count}}</b><span>次出场</span></div>
+    </div>
+    <div class="champion-arena">
+      <div class="half-box up-box">
+        <div class="side-head"><span class="side-tag up">上半阵容</span></div>
+        <div class="party" data-side="up">{{each team.up a}}<div class="role {{if a.owned}}owned{{else}}unowned{{/if}}" data-star="{{a.star}}" data-owned="{{a.owned}}">
+          <div class="role-portrait">{{if a.face}}<img src="{{a.face}}" alt="">{{else}}<span class="portrait-placeholder">?</span>{{/if}}{{if a.owned}}<span class="constellation">{{a.cons}}命</span>{{else}}<span class="unowned-mark">暂无</span>{{/if}}</div>
+          <div class="role-plate"><strong class="role-name">{{a.name}}</strong><div class="role-detail"><span class="role-level">{{if a.owned}}Lv.{{a.level}}{{else}}未持有{{/if}}</span><span class="rarity rarity-{{a.star}}">{{a.star}}★</span></div></div>
+        </div>{{/each}}</div>
+      </div>
+      <div class="vs-medallion" aria-hidden="true"><span>VS</span></div>
+      <div class="half-box down-box">
+        <div class="side-head"><span class="side-tag down">下半阵容</span></div>
+        <div class="party second-party" data-side="down">{{each team.down a}}<div class="role {{if a.owned}}owned{{else}}unowned{{/if}}" data-star="{{a.star}}" data-owned="{{a.owned}}">
+          <div class="role-portrait">{{if a.face}}<img src="{{a.face}}" alt="">{{else}}<span class="portrait-placeholder">?</span>{{/if}}{{if a.owned}}<span class="constellation">{{a.cons}}命</span>{{else}}<span class="unowned-mark">暂无</span>{{/if}}</div>
+          <div class="role-plate"><strong class="role-name">{{a.name}}</strong><div class="role-detail"><span class="role-level">{{if a.owned}}Lv.{{a.level}}{{else}}未持有{{/if}}</span><span class="rarity rarity-{{a.star}}">{{a.star}}★</span></div></div>
+        </div>{{/each}}</div>
+      </div>
+    </div>
+  </article>
+  {{else}}
+  <article class="duo-row challenger" data-team="{{idx + 1}}">
+    <div class="rank">
+      <span class="rank-label">#{{idx + 1}}</span>
+      <b>{{team.count}}</b>
+      <small>次出场</small>
+    </div>
+    <div class="half-box up-box">
+      <span class="side-tag up">上半</span>
+      <div class="party" data-side="up">{{each team.up a}}<div class="role {{if a.owned}}owned{{else}}unowned{{/if}}" data-star="{{a.star}}" data-owned="{{a.owned}}">
+        <div class="role-portrait">{{if a.face}}<img src="{{a.face}}" alt="">{{else}}<span class="portrait-placeholder">?</span>{{/if}}{{if a.owned}}<span class="constellation">{{a.cons}}命</span>{{else}}<span class="unowned-mark">暂无</span>{{/if}}</div>
+        <div class="role-plate"><strong class="role-name">{{a.name}}</strong><div class="role-detail"><span class="role-level">{{if a.owned}}Lv.{{a.level}}{{else}}未持有{{/if}}</span><span class="rarity rarity-{{a.star}}">{{a.star}}★</span></div></div>
+      </div>{{/each}}</div>
+    </div>
+    <div class="half-box down-box">
+      <span class="side-tag down">下半</span>
+      <div class="party second-party" data-side="down">{{each team.down a}}<div class="role {{if a.owned}}owned{{else}}unowned{{/if}}" data-star="{{a.star}}" data-owned="{{a.owned}}">
+        <div class="role-portrait">{{if a.face}}<img src="{{a.face}}" alt="">{{else}}<span class="portrait-placeholder">?</span>{{/if}}{{if a.owned}}<span class="constellation">{{a.cons}}命</span>{{else}}<span class="unowned-mark">暂无</span>{{/if}}</div>
+        <div class="role-plate"><strong class="role-name">{{a.name}}</strong><div class="role-detail"><span class="role-level">{{if a.owned}}Lv.{{a.level}}{{else}}未持有{{/if}}</span><span class="rarity rarity-{{a.star}}">{{a.star}}★</span></div></div>
+      </div>{{/each}}</div>
+    </div>
+  </article>
+  {{/if}}
+  {{/each}}
+  </div>
 </section>
 {{/each}}
-<footer class="colophon"><span>小火花体力小组件 · 深渊配队 · 数据仅供参考</span><b>小火花</b></footer>
+{{if !floors || !floors.length}}<p class="empty-state">暂无本期深渊配队数据</p>{{/if}}
+<footer class="colophon"><span>提瓦特小助手统计 · 灰显为暂未持有 · {{generatedAt}}</span><b>小火花</b></footer>
+</div>
 </main>
 </div>
 </body>

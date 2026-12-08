@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><link rel="stylesheet" href="{{ppath}}gs_all_abyss/gs_all_abyss.css?v=20261122-battle-ledger"><style>html { font-size: {{scalePx}}px; }</style></head>
+<head><meta charset="utf-8"><title>全部深渊</title><link rel="stylesheet" href="{{ppath}}gs_all_abyss/gs_all_abyss.css?v=20261208-chronicle"><style>html { font-size: {{scalePx}}px; }</style></head>
 <body class="theme-{{theme}}">
 {{set viewSections = sections || []}}
 {{set characterTemplate = tplFile.replace('gs_all_abyss.html','char-mcard.html')}}
@@ -11,44 +11,183 @@
 {{set cast = abyssView.items.filter(function(i) { return i.kind === 'chars'; })[0] || { chars: [] } }}
 <div class="stage" id="container" {{if bgImage}}style="background-image: url('{{bgImage}}');"{{/if}}>
 <main class="ledger">
-<div class="anime-ribbon"></div><span class="anime-corner tl" aria-hidden="true"></span><span class="anime-corner tr" aria-hidden="true"></span><span class="anime-corner bl" aria-hidden="true"></span><span class="anime-corner br" aria-hidden="true"></span>
-<svg class="anime-deco" viewBox="0 0 360 200" fill="none" aria-hidden="true"><circle cx="304" cy="24" r="142" stroke="currentColor" stroke-opacity="0.12" stroke-width="1.5" stroke-dasharray="6 6"/><circle cx="304" cy="24" r="96" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.2"/><circle cx="304" cy="24" r="54" stroke="#f0a83e" stroke-opacity="0.22" stroke-width="1"/><path d="M198 40 L202 50 L212 54 L202 58 L198 68 L194 58 L184 54 L194 50 Z" fill="currentColor" fill-opacity="0.32"/><path d="M148 20 L150 25 L155 27 L150 29 L148 34 L146 29 L141 27 L146 25 Z" fill="#f0a83e" fill-opacity="0.44"/></svg>
-<header class="masthead"><div class="brand-line"><span>小火花 <i>/</i> 原神战绩手册</span><span>深境螺旋 · 幽境危战 · 幻想真境剧诗</span></div>
-<div class="cover"><div><p class="eyebrow">GENSHIN IMPACT / BATTLE RECORDS</p><h1>全部深渊</h1><p class="subtitle">三份战报，一本查齐</p></div><div class="account"><img class="account-avatar" src="https://q1.qlogo.cn/g?b=qq&s=640&nk={{qq}}" alt=""><div class="account-copy"><strong class="account-name">{{qqname}}</strong><span class="account-uid">UID {{uid}}</span><span class="account-status">{{periodText}} · 原神三合一</span></div></div></div>
-<div class="mode-summary"><div class="summary-cell"><span>深境螺旋</span>{{if abyss.ok}}<strong>{{abyss.totalStar}}<small> 星</small></strong><p>{{abyss.schedule}} · 最高 {{abyss.maxFloor}} · {{abyss.totalBattle}} 次战斗</p>{{else}}<strong class="summary-empty">暂无战报</strong><p>{{abyss.reason || '暂未获得深渊数据'}}</p>{{/if}}</div><div class="summary-cell"><span>幽境危战</span>{{if hard.ok}}<strong>{{hard.second}}<small> 秒</small></strong><p>{{hard.difficultyName}} · {{hard.challs.length}} 个强敌</p>{{else}}<strong class="summary-empty">暂无战报</strong><p>{{hard.reason || '暂未获得危战数据'}}</p>{{/if}}</div><div class="summary-cell"><span>幻想剧诗</span>{{if role.ok}}<strong>{{role.totalTime}}<small> 秒</small></strong><p>{{role.month}}月 · {{role.difficultyName}} · {{role.stages.length}} 个关键关卡</p>{{else}}<strong class="summary-empty">暂无战报</strong><p>{{role.reason || '暂未获得剧诗数据'}}</p>{{/if}}</div></div>
-<div class="metadata"><span>获取 {{generatedAt}}</span><span>{{if abyss.ok && abyss.onlyTop}}深渊仅最高层 · 默认 11–12 层{{else}}深渊默认 11–12 层 · 未获得的层不补造{{/if}}</span><span>来源：米游社战报</span></div>
-{{if $data.previewSource}}<p class="preview-source">预览取数说明：{{$data.previewSource}}</p>{{/if}}</header>
+<div class="anime-ribbon"></div>
 
+<aside class="chronicle-spine">
+  <svg class="spine-ornament" viewBox="0 0 260 420" fill="none" aria-hidden="true">
+    <circle cx="130" cy="118" r="96" stroke="#f7dc88" stroke-opacity="0.22" stroke-width="1.3" stroke-dasharray="4 6"/>
+    <circle cx="130" cy="118" r="68" stroke="#7ae8d8" stroke-opacity="0.22" stroke-width="1.2"/>
+    <line x1="130" y1="12" x2="130" y2="408" stroke="#f7dc88" stroke-opacity="0.12" stroke-width="1.2" stroke-dasharray="3 6"/>
+    <path d="M130 22 L134 32 L144 36 L134 40 L130 50 L126 40 L116 36 L126 32 Z" fill="#f7dc88" fill-opacity="0.72"/>
+  </svg>
+
+  <div class="spine-top">
+    <span class="period-pill">{{periodText}}</span>
+    <div class="spine-title-stage">
+      {{if abyss.ok}}<span class="spine-ghost" aria-hidden="true">{{abyss.totalStar}}★</span>{{/if}}
+      <h1>全部深渊</h1>
+    </div>
+    <div class="account">
+      <img class="account-avatar" src="https://q1.qlogo.cn/g?b=qq&s=640&nk={{qq}}" alt="">
+      <div class="account-copy">
+        <strong class="account-name">{{qqname}}</strong>
+        <span class="account-uid">UID {{uid}}</span>
+      </div>
+    </div>
+    {{if $data.previewSource}}<p class="preview-source">{{$data.previewSource}}</p>{{/if}}
+  </div>
+
+  <div class="spine-divider" aria-hidden="true"><span></span><b>✦</b><span></span></div>
+
+  <div class="mode-summary">
+    <div class="summary-cell cell-abyss">
+      <div class="cell-head"><span>01 · 深境螺旋</span></div>
+      {{if abyss.ok}}<strong>{{abyss.totalStar}}<small>★</small></strong><p>{{abyss.schedule}} · {{abyss.maxFloor}} · {{abyss.totalBattle}}战</p>{{else}}<strong class="summary-empty">暂无</strong><p>{{abyss.reason || '暂无数据'}}</p>{{/if}}
+    </div>
+    <div class="summary-cell cell-hard">
+      <div class="cell-head"><span>02 · 幽境危战</span></div>
+      {{if hard.ok}}<strong>{{hard.second}}<small>s</small></strong><p>{{hard.difficultyName}} · {{hard.challs.length}}强敌</p>{{else}}<strong class="summary-empty">暂无</strong><p>{{hard.reason || '暂无数据'}}</p>{{/if}}
+    </div>
+    <div class="summary-cell cell-role">
+      <div class="cell-head"><span>03 · 幻想剧诗</span></div>
+      {{if role.ok}}<strong>{{role.totalTime}}<small>s</small></strong><p>{{role.month}}月 · {{role.difficultyName}} · 幻花{{role.coin}}</p>{{else}}<strong class="summary-empty">暂无</strong><p>{{role.reason || '暂无数据'}}</p>{{/if}}
+    </div>
+  </div>
+
+  <footer class="colophon">
+    <b>小火花</b>
+    <span>米游社战报 · 装备取自面板缓存，试用/助演不显示</span>
+    <time>{{generatedAt}}</time>
+  </footer>
+</aside>
+
+<div class="sheet-body">
 {{if abyss.ok}}
-<section class="mode-panel abyss-panel" data-mode="abyss"><header class="mode-heading"><div><p class="mode-kicker">SPIRAL ABYSS</p><h2>深境螺旋</h2></div><div class="mode-metadata"><strong>{{abyss.schedule}}</strong><span>最高 {{abyss.maxFloor}}</span><span>{{abyss.totalStar}} 星</span><span>{{abyss.totalBattle}} 次战斗</span></div></header>
-{{if cast.chars.length}}<section class="participation"><div class="subheading"><h3>本模式出场</h3><span>角色头像与登场次数 · 按原统计排序</span></div><div class="appearance-list">{{each cast.chars c}}<div class="appearance" data-id="{{c.id}}">{{if c.face}}<img src="{{c.face}}" alt="">{{else}}<span class="appearance-placeholder">?</span>{{/if}}<div><strong>{{c.name}}</strong><span>{{c.n}} 次</span></div></div>{{/each}}</div></section>{{/if}}
-{{if abyss.stats && abyss.stats.length}}<section class="personal-records"><div class="subheading"><h3>本期最佳战绩</h3><span>原数值与单位不变</span></div><div class="record-list">{{each abyss.stats st}}<article class="record"><span class="record-title">{{st.title}}</span><div class="record-core">{{if st.avatar && (st.avatar.face || st.avatar.gacha)}}<img src="{{st.avatar.face || st.avatar.gacha}}" alt="">{{/if}}<div><strong class="record-value">{{st.value}}</strong>{{if st.avatar && st.avatar.name}}<span class="record-name">{{st.avatar.name}}</span>{{/if}}</div></div></article>{{/each}}</div></section>{{/if}}
-<div class="floor-grid {{if abyss.floors.length === 1}}single-floor{{/if}}">
-{{each sortedFloors fl}}
-<section class="floor" data-floor="{{fl.index}}"><header class="floor-heading"><div><h3>第 {{fl.index}} 层</h3><span>{{fl.levels.length}} 间</span></div><strong class="floor-stars">★ {{fl.star}}<small> / {{fl.max_star}}</small></strong></header>
-{{each fl.levels lv}}<section class="chamber" data-room="{{lv.index}}"><div class="chamber-heading"><h4>第 {{lv.index}} 间</h4><span class="chamber-stars">{{lv.starText}}</span>{{if lv.time}}<span class="battle-time">{{lv.time}}</span>{{/if}}</div>
-{{set halves = [lv.up, lv.down] }}{{each halves half}}{{if half}}<section class="half" data-side="{{half.side}}"><div class="half-heading"><strong>{{half.side}}</strong>{{if half.time}}<span>{{half.time}}</span>{{/if}}</div><div class="party" style="--party-count:{{half.avatars.length > 4 ? 4 : (half.avatars.length || 4)}};">{{each half.avatars a}}{{include characterTemplate, {a:a} }}{{/each}}{{if !half.avatars.length}}<p class="empty-state">此半区暂无角色数据</p>{{/if}}</div></section>{{/if}}{{/each}}
-{{if !lv.up && !lv.down}}<p class="empty-state">本间暂无队伍数据</p>{{/if}}</section>{{/each}}
-{{if !fl.levels.length}}<p class="empty-state">本层暂无间次战报</p>{{/if}}</section>{{/each}}
-{{if !abyss.floors.length}}<p class="empty-state">暂无已获得的 11–12 层详情</p>{{/if}}</div>
-{{each abyssView.items extra}}{{if extra.filler && extra.kind === 'stat'}}<section class="extra-stats"><h3>{{extra.title}}</h3><div>{{each extra.rows r}}<span>{{r.k}} <b>{{r.v}}</b></span>{{/each}}</div></section>{{/if}}{{/each}}
-</section>{{/if}}
+<section class="mode-panel abyss-panel" data-mode="abyss">
+  <header class="chapter-opener">
+    <div class="opener-left">
+      <span class="opener-num">01</span>
+      <div>
+        <h2>深境螺旋</h2>
+        <div class="opener-meta"><strong>{{abyss.schedule}}</strong><span>最高 {{abyss.maxFloor}}</span><span>{{abyss.totalBattle}} 次战斗</span></div>
+      </div>
+    </div>
+    <div class="opener-hero-stat"><strong>{{abyss.totalStar}}</strong><span>星</span></div>
+  </header>
+
+  <div class="floor-grid {{if abyss.floors.length === 1}}single-floor{{/if}}">
+  {{each sortedFloors fl}}
+  <section class="floor" data-floor="{{fl.index}}">
+    <header class="floor-heading">
+      <div class="floor-badge"><strong>{{fl.index}}F</strong><span>第 {{fl.index}} 层 · {{fl.levels.length}} 间</span></div>
+      <strong class="floor-stars">★ {{fl.star}}<small> / {{fl.max_star}}</small></strong>
+    </header>
+    {{each fl.levels lv}}
+    <section class="chamber" data-room="{{lv.index}}">
+      <div class="chamber-heading"><h4>第 {{lv.index}} 间</h4><span class="chamber-stars">{{lv.starText}}</span>{{if lv.time}}<span class="battle-time">{{lv.time}}</span>{{/if}}</div>
+      {{set halves = [lv.up, lv.down] }}{{each halves half}}{{if half}}
+      <section class="half" data-side="{{half.side}}">
+        <div class="half-heading"><strong>{{half.side}}</strong>{{if half.time}}<span>{{half.time}}</span>{{/if}}</div>
+        <div class="party" style="--party-count:{{half.avatars.length > 4 ? 4 : (half.avatars.length || 4)}};">{{each half.avatars a}}{{include characterTemplate, {a:a} }}{{/each}}{{if !half.avatars.length}}<p class="empty-state">此半区暂无角色数据</p>{{/if}}</div>
+      </section>
+      {{/if}}{{/each}}
+      {{if !lv.up && !lv.down}}<p class="empty-state">本间暂无队伍数据</p>{{/if}}
+    </section>
+    {{/each}}
+    {{if !fl.levels.length}}<p class="empty-state">本层暂无间次战报</p>{{/if}}
+  </section>
+  {{/each}}
+  {{if !abyss.floors.length}}<p class="empty-state">暂无已获得的 11–12 层详情</p>{{/if}}
+  </div>
+
+  {{if abyss.stats && abyss.stats.length}}
+  <section class="personal-records">
+    <div class="subheading"><h3>最佳战绩</h3></div>
+    <div class="record-list">{{each abyss.stats st}}<article class="record"><span class="record-title">{{st.title}}</span><div class="record-core">{{if st.avatar && (st.avatar.face || st.avatar.gacha)}}<img src="{{st.avatar.face || st.avatar.gacha}}" alt="">{{/if}}<div><strong class="record-value">{{st.value}}</strong>{{if st.avatar && st.avatar.name}}<span class="record-name">{{st.avatar.name}}</span>{{/if}}</div></div></article>{{/each}}</div>
+  </section>
+  {{/if}}
+
+  {{if cast.chars.length}}
+  <section class="participation">
+    <div class="subheading"><h3>出场次数</h3></div>
+    <div class="appearance-list">{{each cast.chars c}}<div class="appearance" data-id="{{c.id}}">{{if c.face}}<img src="{{c.face}}" alt="">{{else}}<span class="appearance-placeholder">?</span>{{/if}}<div><strong>{{c.name}}</strong><span>{{c.n}} 次</span></div></div>{{/each}}</div>
+  </section>
+  {{/if}}
+
+  {{each abyssView.items extra}}{{if extra.filler && extra.kind === 'stat'}}<section class="extra-stats"><h3>{{extra.title}}</h3><div>{{each extra.rows r}}<span>{{r.k}} <b>{{r.v}}</b></span>{{/each}}</div></section>{{/if}}{{/each}}
+</section>
+{{/if}}
 
 {{if hard.ok}}
-<section class="mode-panel hard-panel" data-mode="hard"><header class="mode-heading"><div><p class="mode-kicker">STYGIAN ONSLAUGHT</p><h2>幽境危战</h2></div><div class="mode-metadata"><strong>{{hard.difficultyName}}</strong><span>总用时 {{hard.second}} 秒</span><span>{{hard.challs.length}} 个强敌</span></div></header>
-{{if hard.start_time || hard.end_time}}<p class="schedule">挑战周期 {{hard.start_time || '—'}} — {{hard.end_time || '—'}}</p>{{/if}}
-{{each hard.challs ch idx}}<section class="challenge" data-challenge="{{idx}}"><header class="challenge-heading"><div class="boss-title">{{if ch.monster.icon}}<img src="{{ch.monster.icon}}" alt="">{{/if}}<div><h3>{{ch.name}}</h3><p>{{ch.monster.name}}{{if ch.monster.level}} · Lv.{{ch.monster.level}}{{/if}}</p></div></div><div class="challenge-time"><strong>{{ch.second}}</strong><span>秒</span></div></header>
-<div class="challenge-lineup"><div class="party" style="--party-count:{{ch.avatars.length > 4 ? 4 : (ch.avatars.length || 4)}};">{{each ch.avatars a}}{{include characterTemplate, {a:a,highlightUp:true} }}{{/each}}{{if !ch.avatars.length}}<p class="empty-state">暂无通关角色数据</p>{{/if}}</div>
-<div class="challenge-records">{{each ch.best b}}<div class="boss-record"><span>{{b.title}}</span><div>{{if b.avatar && b.avatar.face}}<img src="{{b.avatar.face}}" alt="">{{/if}}<div><strong>{{b.dps}}</strong>{{if b.avatar}}<span>{{b.avatar.name}}</span>{{/if}}</div></div></div>{{/each}}{{if !ch.best || !ch.best.length}}<p class="empty-state">战报未提供最佳伤害数据</p>{{/if}}</div></div>
-{{if ch.monster.descs && ch.monster.descs.length}}<section class="mechanics"><h4>强敌机制</h4><ul>{{each ch.monster.descs desc}}<li>{{desc}}</li>{{/each}}</ul></section>{{/if}}</section>{{/each}}
-{{each hardView.items extra}}{{if extra.filler}}<section class="extra-stats"><h3>{{extra.title}}</h3>{{if extra.kind === 'chars'}}<div class="appearance-list">{{each extra.chars c}}<div class="appearance">{{if c.face}}<img src="{{c.face}}" alt="">{{/if}}<div><strong>{{c.name}}</strong><span>{{c.n}} 次</span></div></div>{{/each}}</div>{{else if extra.kind === 'stat'}}<div>{{each extra.rows r}}<span>{{r.k}} <b>{{r.v}}</b></span>{{/each}}</div>{{/if}}</section>{{/if}}{{/each}}
-</section>{{/if}}
+<section class="mode-panel hard-panel" data-mode="hard">
+  <header class="chapter-opener">
+    <div class="opener-left">
+      <span class="opener-num">02</span>
+      <div>
+        <h2>幽境危战</h2>
+        <div class="opener-meta"><strong>{{hard.difficultyName}}</strong><span>{{hard.challs.length}} 个强敌</span>{{if hard.start_time || hard.end_time}}<span class="schedule">{{hard.start_time || '-'}} ~ {{hard.end_time || '-'}}</span>{{/if}}</div>
+      </div>
+    </div>
+    <div class="opener-hero-stat"><strong>{{hard.second}}</strong><span>s</span></div>
+  </header>
+
+  {{each hard.challs ch idx}}
+  <section class="challenge" data-challenge="{{idx}}">
+    <aside class="boss-dossier">
+      <div class="boss-dossier-head">
+        {{if ch.monster.icon}}<img class="boss-portrait" src="{{ch.monster.icon}}" alt="">{{/if}}
+        <div class="challenge-time"><strong>{{ch.second}}</strong><span>s</span></div>
+      </div>
+      <h3>{{ch.name}}</h3>
+      <p class="boss-sub">{{ch.monster.name}}{{if ch.monster.level}} · Lv.{{ch.monster.level}}{{/if}}</p>
+      {{if ch.monster.descs && ch.monster.descs.length}}<section class="mechanics"><h4>强敌机制</h4><ul>{{each ch.monster.descs desc}}<li>{{desc}}</li>{{/each}}</ul></section>{{/if}}
+    </aside>
+
+    <div class="challenge-lineup">
+      <div class="party" style="--party-count:{{ch.avatars.length > 4 ? 4 : (ch.avatars.length || 4)}};">{{each ch.avatars a}}{{include characterTemplate, {a:a,highlightUp:true} }}{{/each}}{{if !ch.avatars.length}}<p class="empty-state">暂无通关角色数据</p>{{/if}}</div>
+      <div class="challenge-records">{{each ch.best b}}<div class="boss-record"><span class="boss-rec-tag">{{b.title}}</span><div class="boss-rec-body">{{if b.avatar && b.avatar.face}}<img src="{{b.avatar.face}}" alt="">{{/if}}<div><strong>{{b.dps}}</strong>{{if b.avatar}}<span>{{b.avatar.name}}</span>{{/if}}</div></div></div>{{/each}}{{if !ch.best || !ch.best.length}}<p class="empty-state">战报未提供最佳伤害数据</p>{{/if}}</div>
+    </div>
+  </section>
+  {{/each}}
+  {{each hardView.items extra}}{{if extra.filler}}<section class="extra-stats"><h3>{{extra.title}}</h3>{{if extra.kind === 'chars'}}<div class="appearance-list">{{each extra.chars c}}<div class="appearance">{{if c.face}}<img src="{{c.face}}" alt="">{{/if}}<div><strong>{{c.name}}</strong><span>{{c.n}} 次</span></div></div>{{/each}}</div>{{else if extra.kind === 'stat'}}<div>{{each extra.rows r}}<span>{{r.k}} <b>{{r.v}}</b></span>{{/each}}</div>{{/if}}</section>{{/if}}{{/each}}
+</section>
+{{/if}}
 
 {{if role.ok}}
-<section class="mode-panel role-panel" data-mode="role"><header class="mode-heading"><div><p class="mode-kicker">IMAGINARIUM THEATER</p><h2>幻想真境剧诗</h2></div><div class="mode-metadata"><strong>{{role.month}}月 · {{role.difficultyName}}</strong><span>总耗时 {{role.totalTime}} 秒</span><span>幻剧之花 {{role.coin}}</span><span>关键 {{role.stages.length}} 关</span></div></header><p class="schedule">第 3 / 6 / 8 / 10 幕 + 圣牌 · 自有 / 试用 / 助演分别标识</p>
-<div class="theater-grid">{{each role.stages s}}<section class="theater-stage {{s.kind}}" data-stage="{{s.key}}"><header class="theater-heading"><div><span class="medal {{if s.is_get_medal}}on{{else}}off{{/if}}">✦</span><h3>{{s.title}}</h3><span class="medal-status">{{if s.kind === 'tarot'}}{{if s.is_get_medal}}已获圣牌{{else}}未获圣牌{{/if}}{{else}}{{if s.is_get_medal}}已获星章{{else}}未获星章{{/if}}{{/if}}</span></div>{{if s.finish_time}}<span class="battle-time">{{s.finish_time}}</span>{{/if}}</header><div class="party" style="--party-count:{{s.avatars.length > 4 ? 4 : (s.avatars.length || 4)}};">{{each s.avatars a}}{{include characterTemplate, {a:a} }}{{/each}}{{if !s.avatars.length}}<p class="empty-state">暂无角色数据</p>{{/if}}</div>
-{{if s.enemies && s.enemies.length}}<div class="enemy-list"><strong>讨伐目标</strong>{{each s.enemies en}}<div class="enemy-item">{{if en.icon}}<img src="{{en.icon}}" alt="">{{/if}}<span>{{en.name}}</span>{{if en.level}}<small>Lv.{{en.level}}</small>{{/if}}</div>{{/each}}</div>{{else}}<p class="empty-enemies">讨伐目标：战报未提供</p>{{/if}}</section>{{/each}}</div>
-{{each roleView.items extra}}{{if extra.filler}}<section class="extra-stats"><h3>{{extra.title}}</h3>{{if extra.kind === 'chars'}}<div class="appearance-list">{{each extra.chars c}}<div class="appearance">{{if c.face}}<img src="{{c.face}}" alt="">{{/if}}<div><strong>{{c.name}}</strong><span>{{c.n}} 次</span></div></div>{{/each}}</div>{{else if extra.kind === 'stat'}}<div>{{each extra.rows r}}<span>{{r.k}} <b>{{r.v}}</b></span>{{/each}}</div>{{/if}}</section>{{/if}}{{/each}}
-</section>{{/if}}
-<footer class="colophon"><p>角色资料：头像 · 星级 · 等级 · 命座 · 武器 · 圣遗物</p><p>装备为现有资料或缓存，并非通关时快照；试用 / 助演不套用自有角色的装备。</p><span>小火花体力小组件 · 原神全部深渊 · 米游社战报</span></footer>
+<section class="mode-panel role-panel" data-mode="role">
+  <header class="chapter-opener">
+    <div class="opener-left">
+      <span class="opener-num">03</span>
+      <div>
+        <h2>幻想真境剧诗</h2>
+        <div class="opener-meta"><strong>{{role.month}}月 · {{role.difficultyName}}</strong><span>幻剧之花 {{role.coin}}</span><span>{{role.stages.length}} 关</span></div>
+      </div>
+    </div>
+    <div class="opener-hero-stat"><strong>{{role.totalTime}}</strong><span>s</span></div>
+  </header>
+
+  <div class="theater-grid">
+  {{each role.stages s}}
+  <section class="theater-stage {{s.kind}}" data-stage="{{s.key}}">
+    <aside class="theater-plaque">
+      <span class="medal {{if s.is_get_medal}}on{{else}}off{{/if}}" aria-hidden="true"><svg viewBox="0 0 18 18" fill="currentColor"><path d="M9 1.5 L11.1 6.3 L16.2 6.8 L12.3 10.2 L13.5 15.2 L9 12.6 L4.5 15.2 L5.7 10.2 L1.8 6.8 L6.9 6.3 Z"/></svg></span>
+      <h3>{{s.title}}</h3>
+      <span class="medal-status">{{if s.kind === 'tarot'}}{{if s.is_get_medal}}已获圣牌{{else}}未获圣牌{{/if}}{{else}}{{if s.is_get_medal}}已获星章{{else}}未获星章{{/if}}{{/if}}</span>
+      {{if s.finish_time}}<span class="battle-time">{{s.finish_time}}</span>{{/if}}
+      <div class="theater-targets">
+        {{if s.enemies && s.enemies.length}}
+          <strong>讨伐目标</strong>
+          {{each s.enemies en}}<div class="enemy-item">{{if en.icon}}<img src="{{en.icon}}" alt="">{{/if}}<div><span>{{en.name}}</span>{{if en.level}}<small>Lv.{{en.level}}</small>{{/if}}</div></div>{{/each}}
+        {{else}}<p class="empty-enemies">讨伐目标：战报未提供</p>{{/if}}
+      </div>
+    </aside>
+    <div class="party" style="--party-count:{{s.avatars.length > 4 ? 4 : (s.avatars.length || 4)}};">{{each s.avatars a}}{{include characterTemplate, {a:a} }}{{/each}}{{if !s.avatars.length}}<p class="empty-state">暂无角色数据</p>{{/if}}</div>
+  </section>
+  {{/each}}
+  </div>
+  {{each roleView.items extra}}{{if extra.filler}}<section class="extra-stats"><h3>{{extra.title}}</h3>{{if extra.kind === 'chars'}}<div class="appearance-list">{{each extra.chars c}}<div class="appearance">{{if c.face}}<img src="{{c.face}}" alt="">{{/if}}<div><strong>{{c.name}}</strong><span>{{c.n}} 次</span></div></div>{{/each}}</div>{{else if extra.kind === 'stat'}}<div>{{each extra.rows r}}<span>{{r.k}} <b>{{r.v}}</b></span>{{/each}}</div>{{/if}}</section>{{/if}}{{/each}}
+</section>
+{{/if}}
+{{if !abyss.ok && !hard.ok && !role.ok}}<p class="empty-state">暂无本期全部深渊战报数据</p>{{/if}}
+</div>
 </main></div></body></html>

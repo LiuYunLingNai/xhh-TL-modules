@@ -1,8 +1,12 @@
 {{set a = $data.a || {} }}
 {{set w = a.weapon || {} }}
 {{set ar = a.artis || {} }}
-<article class="actor" data-id="{{a.id}}" data-name="{{a.name}}" data-trial="{{!!a.typeLabel}}">
-<div class="actor-portrait">{{if a.face || a.gacha}}<img src="{{a.face || a.gacha}}" alt="">{{else}}<span class="portrait-placeholder">?</span>{{/if}}<span class="actor-badge">{{if a.typeLabel}}{{a.typeLabel}}{{else}}{{a.cons != null ? a.cons + '命' : '命座 —'}}{{/if}}</span>{{if $data.highlightUp && a.isUp}}<span class="popularity">赋光 UP</span>{{/if}}</div>
-<strong class="actor-name">{{a.name}}</strong><div class="actor-meta"><span>Lv.{{a.level || '—'}}</span><span>{{a.star}}★</span></div>
+<article class="actor" data-id="{{a.id}}" data-name="{{a.name}}" data-star="{{a.star || 5}}" data-trial="{{!!a.typeLabel}}">
+<div class="actor-card-top">
+<div class="actor-portrait">{{if a.face || a.gacha}}<img src="{{a.face || a.gacha}}" alt="">{{else}}<span class="portrait-placeholder">?</span>{{/if}}<span class="actor-badge">{{if a.typeLabel}}{{a.typeLabel}}{{else}}{{a.cons != null ? a.cons + '命' : '命座 -'}}{{/if}}</span>{{if $data.highlightUp && a.isUp}}<span class="popularity">赋光 UP</span>{{/if}}</div>
+</div>
+<div class="actor-plate">
+<strong class="actor-name">{{a.name}}</strong><div class="actor-meta"><span>Lv.{{a.level || '-'}}</span><span class="actor-star">{{a.star}}★</span></div>
 {{if !a.typeLabel && (w.img || (ar.imgs && ar.imgs.length))}}<div class="equipment">{{if w.img}}<span class="gear-slot"><img src="{{w.img}}" alt=""></span>{{/if}}{{if ar.imgs}}{{each ar.imgs image}}<span class="gear-slot"><img src="{{image}}" alt=""></span>{{/each}}{{/if}}</div>{{/if}}
+</div>
 </article>
