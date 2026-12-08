@@ -43,8 +43,9 @@ test('忽略@机器人本人',()=>{const c=sharedContext();assert.equal(c.resolv
 test('五张图均有头像昵称UID，所有既有字段完整保留',()=>{
  for(const mod of ['abyss_team','hard_team','hold_rate','role_combat']){const html=fs.readFileSync(path.join(root,'modules',mod,'files','resources',mod,mod+'.html'),'utf8');for(const text of ['UID','q1.qlogo.cn','nk={{qq}}'])assert.ok(html.includes(text),mod+' '+text);assert.ok(html.includes(mod==='role_combat'?'{{queryUser}}':'{{qqname}}'));}
  const html=fs.readFileSync(path.join(root,'modules/role_combat/files/resources/role_combat/mini_role_combat.html'),'utf8');
- for(const field of ['qqname','uid','periodText','month','difficulty','totalTime','coin','medalTotal','stageCount','generatedAt','s.title','s.is_get_medal','s.finish_time','a.face','a.name','a.cons','a.level','a.star','a.typeLabel','a.talent.a','a.talent.e','a.talent.q','a.weapon.img','a.weapon.affix','a.artis.imgs','en.name','en.level','en.icon'])assert.ok(html.includes(field),field);
- assert.ok(!/ellipsis|white-space:\s*nowrap|linear-gradient|box-shadow/.test(fs.readFileSync(path.join(root,'modules/role_combat/files/resources/role_combat/mini_role_combat.css'),'utf8')));
+ for(const field of ['qqname','uid','periodText','month','difficulty','totalTime','coin','medalTotal','stageCount','generatedAt','s.title','s.is_get_medal','s.finish_time','a.face','a.name','a.cons','a.level','a.star','a.typeLabel','a.weapon.img','a.artis.imgs','gear-slot','en.name','en.level','en.icon'])assert.ok(html.includes(field),field);
+ assert.ok(!html.includes('class="talents"'));assert.ok(!html.includes('gear-copy'));
+ assert.ok(!/ellipsis|white-space:\s*nowrap/.test(fs.readFileSync(path.join(root,'modules/role_combat/files/resources/role_combat/mini_role_combat.css'),'utf8')));
 });
 test('天赋兼容数值、字符串与level/original对象，不补猜测值',()=>{const h=helpers();for(const [input,expected] of [[8,8],['10',10],[{level:11},11],[{original:9},9],[null,''],[false,'']])assert.equal(h.readTalent(input),expected);});
 test('未知套装字段不清空已有套装缓存',()=>{const h=helpers(),map={1:gear};h.mergeCharacterData(map,[{id:1,relics:[{name:'仅有单件名',icon:'one.png'}]}],true);assert.equal(map[1].artisSet.name,'套装4');});

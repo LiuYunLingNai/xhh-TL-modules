@@ -37,17 +37,15 @@ test('元素名册稳定分组且未知元素不会被静默丢弃',()=>{
  assert.match(html,/el === 'other' \? !elementNames\[c\.elemClass\] : c\.elemClass === el/);
  assert.match(html,/each members c/);
 });
-test('验收配色与圆角背景边界保持，条目不恢复小卡框',()=>{
- assert.match(css,/--roster-tone:\s*rgba\(235,241,247,\.92\)/);
- assert.match(css,/--roster-tone:\s*rgba\(40, 51, 72, 0\.49\)/);
- for(const name of ['cast','encounter','roster']) assert.match(css,new RegExp('\\.'+name+'-chapter \\{ background: var\\(--roster-tone\\); \\}'));
+test('二次元浅深配色与圆角背景边界保持',()=>{
+ assert.match(css,/--paper:\s*rgba\(255,\s*252,\s*254,\s*\.89\)/);
+ assert.match(css,/--paper:\s*rgba\(22,\s*17,\s*42,\s*\.82\)/);
+ assert.match(css,/--roster-tone:\s*rgba\(248,\s*239,\s*254,\s*\.78\)/);
+ assert.match(css,/--roster-tone:\s*rgba\(44,\s*30,\s*68,\s*\.66\)/);
  const stage=css.match(/\.stage \{([^}]+)\}/)[1];
- assert.match(stage,/width: 860rem/);assert.match(stage,/padding: 0/);assert.match(stage,/border-radius: 24rem/);assert.match(stage,/overflow: hidden/);
+ assert.match(stage,/width: 860rem/);assert.match(stage,/border-radius: 24rem/);assert.match(stage,/overflow: hidden/);
  assert.match(css,/\.chapter \{[^}]*border-radius: 18rem/);
- for(const name of ['cast-member','encounter','roster-member']) {
-  const rule=css.match(new RegExp('\\.'+name+' \\{([^}]+)\\}'))[1];
-  assert.ok(!/background:|border-radius:|box-shadow:/.test(rule),name);
- }
+ assert.ok(css.includes('.anime-ribbon'));
 });
 test('分发模板使用相对资源路径，不泄露本机和服务器私有路径',()=>{
  assert.match(html,/\{\{ppath\}\}role_combat\/role_combat\.css/);
