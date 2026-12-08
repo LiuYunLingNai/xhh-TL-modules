@@ -24,11 +24,11 @@ for(const id of ['abyss_team','hard_team']) {
   if(id==='abyss_team'){for(const field of ['floors','fl.floor','team.up','team.down'])assert.ok(html.includes(field));assert.ok(!/第\s*11\s*层|实战记录|floor11/.test(html));}
   else{for(const field of ['sections','sec.label','sec.cls','team.roles','tips'])assert.ok(html.includes(field));}
  });
- test(id+' 保持验收圆角配色、背景边界及相对资源路径',()=>{
-  const stage=css.match(/\.stage \{([^}]+)\}/)[1];assert.match(stage,/width: 1020rem/);assert.match(stage,/border-radius: 24rem/);assert.match(stage,/overflow: hidden/);assert.ok(!/padding:/.test(stage));
-  assert.match(css,/--panel:\s*rgba\(235,241,247,\.92\)/);assert.match(css,/--panel:\s*rgba\(44, 59, 79, 0\.49\)/);
+ test(id+' 保持二次元浅深圆角配色、背景边界及相对资源路径',()=>{
+  const stage=css.match(/\.stage \{([^}]+)\}/)[1];assert.match(stage,/width: 1020rem/);assert.match(stage,/border-radius: 24rem/);assert.match(stage,/overflow: hidden/);
+  assert.match(css,/body\.theme-dark\s*\{/);
   assert.match(css,/\.tactics \{[^}]*border-radius: 18rem/);
-  for(const cls of ['role','duo-row','single-row']){const rule=css.match(new RegExp('\\.'+cls+' \\{([^}]+)\\}'));if(rule)assert.ok(!/background:|border-radius:|box-shadow:/.test(rule[1]),cls);}
+  assert.ok(css.includes('.anime-ribbon'));
   assert.match(css,/url\('\.\.\/font\/NotoSansCJKsc-Regular\.ttf'\)/);assert.ok(html.includes('{{ppath}}'+id+'/'+id+'.css'));
   for(const text of [html,css])assert.ok(!/file:\/\/\/root\/|C:\\Users\\|\/root\/JiuLi|2606138772/.test(text),'no private paths or account');
  });

@@ -4,6 +4,8 @@
 <body class="theme-{{theme}}">
 <div class="stage" id="container" {{if bgImage}}style="background-image: url('{{bgImage}}');"{{/if}}>
 <main class="manual">
+<div class="anime-ribbon"></div><span class="anime-corner tl" aria-hidden="true"></span><span class="anime-corner tr" aria-hidden="true"></span><span class="anime-corner bl" aria-hidden="true"></span><span class="anime-corner br" aria-hidden="true"></span>
+<svg class="anime-deco" viewBox="0 0 330 185" fill="none" aria-hidden="true"><circle cx="280" cy="24" r="130" stroke="currentColor" stroke-opacity="0.12" stroke-width="1.5" stroke-dasharray="6 6"/><circle cx="280" cy="24" r="88" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.2"/><path d="M180 38 L184 48 L194 52 L184 56 L180 66 L176 56 L166 52 L176 48 Z" fill="currentColor" fill-opacity="0.32"/><path d="M136 18 L138 23 L143 25 L138 27 L136 32 L134 27 L129 25 L134 23 Z" fill="#f0a83e" fill-opacity="0.45"/></svg>
 <header class="masthead"><div class="brand-line"><span>小火花 <i>/</i> 原神配队手册</span><span>幽境危战 · 出场配队建议</span></div>
 <div class="cover"><div><p class="eyebrow">STYGIAN ONSLAUGHT / TEAM TACTICS</p><h1>危战配队</h1><p class="subtitle">三关强敌，逐区选队</p></div><div class="account"><img class="account-avatar" src="https://q1.qlogo.cn/g?b=qq&s=640&nk={{qq}}" alt=""><div><strong class="account-name">{{qqname}}</strong><span class="account-uid">UID {{uid || '未绑定'}}</span><span class="account-status">{{if hasCk}}已按本人练度排序{{else}}通用榜(未绑定CK){{/if}}</span></div></div></div>
 <div class="metadata">{{if version}}<span class="version">版本 {{version}}</span>{{/if}}<span>获取 {{generatedAt}}</span>{{if lastUpdate}}<span>更新 {{lastUpdate}}</span>{{/if}}<span class="source">提瓦特小助手</span></div>

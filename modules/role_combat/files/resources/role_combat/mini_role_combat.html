@@ -4,13 +4,15 @@
 <body class="theme-{{theme}}">
 <div class="stage" id="container" {{if bgImage}}style="background-image: url('{{bgImage}}');"{{/if}}>
 <main class="journal">
+<div class="anime-ribbon"></div><span class="anime-corner tl" aria-hidden="true"></span><span class="anime-corner tr" aria-hidden="true"></span><span class="anime-corner bl" aria-hidden="true"></span><span class="anime-corner br" aria-hidden="true"></span>
+<svg class="anime-deco" viewBox="0 0 320 185" fill="none" aria-hidden="true"><circle cx="272" cy="24" r="128" stroke="currentColor" stroke-opacity="0.12" stroke-width="1.5" stroke-dasharray="6 6"/><circle cx="272" cy="24" r="86" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.2"/><path d="M174 38 L178 48 L188 52 L178 56 L174 66 L170 56 L160 52 L170 48 Z" fill="currentColor" fill-opacity="0.34"/><path d="M132 18 L134 23 L139 25 L134 27 L132 32 L130 27 L125 25 L130 23 Z" fill="#f0a83e" fill-opacity="0.45"/></svg>
 <header class="masthead">
 <div class="brand-line"><span>小火花 <i>/</i> 原神通关手册</span><span>幻想真境剧诗 · 关键关卡</span></div>
 <div class="cover"><div><p class="eyebrow">IMAGINARIUM THEATER / BATTLE JOURNAL</p><h1>小幻想 · 通关记录</h1><p class="subtitle">{{periodText}} · {{month}}月 · {{difficulty}}难度</p></div>
 <div class="account"><img class="account-avatar" src="https://q1.qlogo.cn/g?b=qq&s=640&nk={{qq}}" alt=""><div class="account-copy"><strong class="account-name">{{qqname}}</strong><span class="account-uid">UID {{uid}}</span><span class="account-status">个人关键关卡速览</span></div></div></div>
 <div class="summary"><div><span>关键关卡</span><b>{{stageCount}}<small> 关</small></b></div><div><span>星章 / 圣牌</span><b>{{medal}}<small> / {{medalTotal}}</small></b></div><div><span>总耗时</span><b>{{totalTime}}<small> 秒</small></b></div><div><span>幻剧之花</span><b>{{coin}}</b></div></div>
 <div class="metadata"><span>获取 {{generatedAt}}</span><span>第 3 / 6 / 8 / 10 幕 + 圣牌</span><span>来源：米游社战报</span></div>
-{{if detailUnavailable}}<p class="data-notice">角色资料暂未完整刷新：保留战报及可用缓存，未取得的装备 / 天赋显示“—”。</p>{{/if}}
+{{if detailUnavailable}}<p class="data-notice">角色资料暂未完整刷新：保留战报及可用缓存，未取得的装备显示“—”。</p>{{/if}}
 </header>
 <section class="records"><div class="section-heading"><h2>关键关卡 · 通关角色</h2><span>阵容与讨伐目标，一关看齐</span></div>
 {{each stages s}}
@@ -22,9 +24,7 @@
 <div class="portrait">{{if a.face}}<img src="{{a.face}}" alt="">{{else}}<span class="portrait-placeholder">?</span>{{/if}}
 <span class="actor-badge">{{if a.typeLabel}}{{a.typeLabel}}{{else}}{{if a.cons != null}}{{a.cons}}命{{else}}命座 —{{/if}}{{/if}}</span></div>
 <strong class="actor-name">{{a.name}}</strong><div class="actor-meta"><span>Lv.{{a.level || '—'}}</span><span class="rarity star-{{a.star}}">{{a.star}}★</span></div>
-<div class="talents"><span><small>普攻</small><b>{{a.talent.a !== '' && a.talent.a != null ? a.talent.a : '—'}}</b></span><span><small>战技</small><b>{{a.talent.e !== '' && a.talent.e != null ? a.talent.e : '—'}}</b></span><span><small>爆发</small><b>{{a.talent.q !== '' && a.talent.q != null ? a.talent.q : '—'}}</b></span></div>
-<div class="equipment"><div class="gear-line weapon"><span class="gear-icon">{{if a.weapon && a.weapon.img && !a.typeLabel}}<img src="{{a.weapon.img}}" alt="">{{/if}}</span><span class="gear-copy"><small>武器</small><strong>{{if a.weapon && !a.typeLabel}}{{a.weapon.name || a.weapon.abbr || '—'}}{{else}}—{{/if}}</strong>{{if a.weapon && a.weapon.affix != null && a.weapon.affix !== '' && !a.typeLabel}}<em>精炼 {{a.weapon.affix}}</em>{{/if}}</span></div>
-<div class="gear-line artifacts"><span class="gear-icon artifact-icons">{{if a.artis && a.artis.imgs && !a.typeLabel}}{{each a.artis.imgs image}}<img src="{{image}}" alt="">{{/each}}{{/if}}</span><span class="gear-copy"><small>圣遗物</small><strong>{{if a.artis && !a.typeLabel}}{{a.artis.name || '—'}}{{else}}—{{/if}}</strong></span></div></div>
+{{if !a.typeLabel && ((a.weapon && a.weapon.img) || (a.artis && a.artis.imgs && a.artis.imgs.length))}}<div class="equipment">{{if a.weapon && a.weapon.img}}<span class="gear-slot"><img src="{{a.weapon.img}}" alt=""></span>{{/if}}{{if a.artis && a.artis.imgs}}{{each a.artis.imgs image}}<span class="gear-slot"><img src="{{image}}" alt=""></span>{{/each}}{{/if}}</div>{{/if}}
 {{if a.type === 1 && a.detailSource === 'cached'}}<span class="detail-source">含本地缓存</span>{{/if}}
 </article>
 {{/each}}
@@ -33,5 +33,5 @@
 </section>
 {{/each}}
 </section>
-<footer class="colophon"><p>仅展示第 3/6/8/10 幕 + 圣牌 · 天赋 / 武器 / 圣遗物</p><p>试用 / 助演不套用自有角色装备；装备与天赋为现有资料或缓存，并非通关时快照。</p><span>小火花体力小组件 · 小剧诗 / 小幻想</span></footer>
+<footer class="colophon"><p>仅展示第 3/6/8/10 幕 + 圣牌 · 武器 / 圣遗物</p><p>试用 / 助演不套用自有角色装备；装备为现有资料或缓存，并非通关时快照。</p><span>小火花体力小组件 · 小剧诗 / 小幻想</span></footer>
 </main></div></body></html>
